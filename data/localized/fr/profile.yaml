@@ -1,0 +1,94 @@
+schema: hugoblox/author/v1
+slug: me
+is_owner: true
+name:
+  display: MSc. Pedro Cusinato
+  given: Pedro
+  family: Cusinato
+  alternate: ''  # Example: 王伟
+  pronunciation: ''  # Example: Wáng Wěi
+  pronouns: ''
+postnominals:
+  - M.Sc
+  - MIEEE
+status:
+  icon: ""
+role: Doctorant en mathématiques
+bio: |
+  Je suis doctorant en mathématiques à l’Université de Brasília, sous la direction de [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). Je suis titulaire d’une licence (2023) et d’un master (2026) en mathématiques de cette même université. Mon directeur de mémoire de master était [Theo Zapata](https://mat.unb.br/zapata/). Je travaille en théorie des groupes, principalement sur les groupes profinis, notamment la théorie combinatoire des groupes profinis et pro-p, ainsi que sur les groupes analytiques p-adiques.
+
+affiliations:
+  - name: Universidade de Brasília
+    url: https://mat.unb.br/index.php
+
+links:
+  - icon: at-symbol
+    url: mailto:cusinato.pedro@gmail.com
+    label: E-mail
+  - icon: brands/github
+    url: https://github.com/cusinato-math
+  - icon: brands/linkedin
+    url: https://linkedin.com/in/pedro-cusinato
+  - icon: academicons/lattes
+    label: Lattes
+    url: https://lattes.cnpq.br/8931300517166648
+
+interests:
+  - Groupes profinis
+  - Théorie combinatoire des groupes
+  - Groupes analytiques p-adiques
+  - Groupes résiduellement finis
+
+education:
+  - degree: Doctorat en mathématiques (en cours)
+    institution: Universidade de Brasília
+    start: 2026
+    summary: 'Directeur : [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
+  - degree: Master en mathématiques
+    institution: Universidade de Brasília
+    start: 2024
+    end: 2026
+    summary: 'Mémoire de master : *Groupes analytiques p-adiques de dimensões pequenas*. Directeur : [Theo Zapata](https://mat.unb.br/zapata/).'
+    button:
+      text: Télécharger le mémoire de master
+      url: /resume.pdf
+      icon: hero/arrow-down-tray
+  - degree: Licence en mathématiques
+    institution: Universidade de Brasília
+    start: 2021
+    end: 2023
+
+experience:
+  - role: Moniteur et tuteur en licence
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      J’ai assuré des activités de monitorat et de tutorat en algèbre, théorie des nombres et analyse au niveau licence.
+  - role: Tuteur pour l’accessibilité en licence
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      J’ai accompagné des étudiants neurodivergents en licence dans le cadre du tutorat et de l’accessibilité.
+
+languages:
+  - name: Portugais
+    level: 5
+    label: Langue maternelle
+  - name: Anglais
+    level: 5
+    label: Courant
+  - name: Espagnol
+    level: 2
+    label: Élémentaire
+  - name: Français
+    level: 1
+    label: Débutant
+
+awards:
+  - title: Distinction pour excellence académique
+    awarder: Instituto de Ciências Exatas
+    date: "2024-03-01"
+    summary: Distingué comme meilleur étudiant de la promotion de mathématiques du second semestre 2023.
+    icon: hero/trophy

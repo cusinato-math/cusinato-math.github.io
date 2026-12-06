@@ -9,7 +9,7 @@
     if (!button) return;
     const dark = root.getAttribute('data-theme') === 'dark';
     button.setAttribute('aria-pressed', String(dark));
-    button.setAttribute('aria-label', root.lang.startsWith('es') ? (dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro') : root.lang.startsWith('pt') ? (dark ? 'Alternar para tema claro' : 'Alternar para tema escuro') : (dark ? 'Switch to light theme' : 'Switch to dark theme'));
+    button.setAttribute('aria-label', root.lang.startsWith('fr') ? (dark ? 'Passer au thème clair' : 'Passer au thème sombre') : root.lang.startsWith('es') ? (dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro') : root.lang.startsWith('pt') ? (dark ? 'Alternar para tema claro' : 'Alternar para tema escuro') : (dark ? 'Switch to light theme' : 'Switch to dark theme'));
   }
 
   if (button) {
