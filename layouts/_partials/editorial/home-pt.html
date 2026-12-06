@@ -72,7 +72,8 @@
           <a href="#papers" data-section-link><span class="nav-number">02 /</span> ARTIGOS</a>
           <a href="#talks" data-section-link><span class="nav-number">03 /</span> PALESTRAS</a>
           <a href="#experience" data-section-link><span class="nav-number">04 /</span> EXPERIÊNCIA</a>
-          <a href="#photos" data-section-link><span class="nav-number">05 /</span> FOTOS</a>
+          <a href="#game" data-section-link><span class="nav-number">05 /</span> JOGO</a>
+          <a href="#photos" data-section-link><span class="nav-number">06 /</span> FOTOS</a>
         </nav>
         <div class="header-controls">{{ partial "editorial/language-switch.html" . }}
         <button type="button" class="theme-toggle" aria-label="Alternar tema de cores" aria-pressed="false">
@@ -253,9 +254,78 @@
       </div>
     </section>
 
+    <section id="game" class="section listing-section" aria-labelledby="game-title">
+      <div class="section-header"><h2 id="game-title"><span class="section-index">05 /</span> Is this group...</h2><span class="section-aside">TEORIA DE GRUPOS / JOGO</span></div>
+      <div class="section-rule" aria-hidden="true"></div>
+      <style>
+      #group-game{border:1px solid var(--rule);padding:clamp(16px,4vw,32px);max-width:760px;margin:20px auto}
+      #group-game .gg-top{display:flex;justify-content:space-between;gap:12px;font:500 12px var(--mono,monospace);color:var(--muted)}
+      #gg-presentation{overflow-x:auto;text-align:center;padding:28px 0;min-height:90px}
+      #group-game button{font:inherit;color:inherit;background:transparent;border:1px solid var(--rule);padding:12px 16px;cursor:pointer;text-align:left}
+      #group-game button:hover:not(:disabled),#group-game button:focus-visible{border-color:var(--accent)}
+      #group-game button:disabled{cursor:default}
+      #gg-options{display:grid;gap:8px}
+      #group-game .gg-correct{border-color:#26834a;color:#26834a}
+      #group-game .gg-wrong{border-color:#b84a42;color:#b84a42}
+      #gg-feedback{padding:14px 0;min-height:24px}
+      #gg-next{width:100%;text-align:center!important}
+      #group-game [hidden]{display:none!important}
+      </style>
+      <div id="group-game">
+        <div class="gg-top"><span id="gg-count"></span><span id="gg-score"></span></div>
+        <div id="gg-presentation"></div>
+        <div id="gg-options">
+          <button type="button" data-choice="0">A) Trivial</button>
+          <button type="button" data-choice="1">B) Finito não trivial</button>
+          <button type="button" data-choice="2">C) Infinito</button>
+        </div>
+        <div id="gg-feedback" aria-live="polite"></div>
+        <button id="gg-next" type="button" hidden>Próximo grupo</button>
+        <noscript>Ative o JavaScript para jogar.</noscript>
+      </div>
+      <script>
+      (function(){
+        const bank=[];
+        const add=(p,c,n)=>bank.push({p,c,n});
+        const br=(s)=>String.raw`\langle ${s}\rangle`;
+        for(const n of [2,3,4,5,7,8,9,11,12,15,17,19]){
+          add(br('a\\mid a^{'+n+'}=1'),1,'C_{'+n+'}');
+          add(br('a,b\\mid a^{'+n+'}=b^2=1,\\ bab^{-1}=a^{-1}'),1,'D_{'+2*n+'}');
+          add(br('a,b\\mid a^{'+n+'}=b^2=1'),2,'C_{'+n+'}*C_2');
+          add(br('a\\mid a^{'+n+'}=a^{'+(n+1)+'}=1'),0,'1');
+          add(br('a,b\\mid a^{'+n+'}=1,\\ [a,b]=1'),2,'C_{'+n+'}\\times\\mathbb Z');
+          add(br('a,b\\mid a^{'+n+'}=b^{'+n+'}=[a,b]=1'),1,'C_{'+n+'}\\times C_{'+n+'}');
+          add(br('a,b\\mid a^{'+n+'}=b^{'+(n+1)+'}=1,\\ a=b'),0,'1');
+        }
+        for(const [m,n] of [[1,2],[1,3],[2,3],[2,5],[3,4],[2,2],[3,3],[1,-1]])
+          add(br('a,b\\mid b^{-1}a^{'+m+'}b=a^{'+n+'}'),2,'\\mathrm{BS}('+m+','+n+')');
+        for(const [n,name,c] of [[3,'S_3',1],[4,'S_4',1],[5,'A_5',1],[6,'\\mathbb Z^2\\rtimes C_6',2]]){
+          add(br('a,b\\mid a^2=b^3=(ab)^{'+n+'}=1'),c,name);
+        }
+        add(br('a,b\\mid a^4=1,\\ a^2=b^2,\\ b^{-1}ab=a^{-1}'),1,'Q_8');
+        add(br('a,b\\mid a^4=1,\\ a^2=b^3'),2,'\\mathrm{SL}_2(\\mathbb Z)');
+        add(br('a,b\\mid a^2=b^3,\\ a^3=b^2'),1,'C_5');
+        add(br('a,b\\mid a^3=b^3=1,\\ b^{-1}ab=a^2'),1,'C_3');
+        add(br('a,b\\mid a^5=b^5=1,\\ b^{-1}ab=a^2'),1,'C_5');
+        add(br('a,b,c\\mid b^{-1}ab=a^2,\\ c^{-1}bc=b^2,\\ a^{-1}ca=c^2'),0,'1');
+        add(br('a,b,c,d\\mid b^{-1}ab=a^2,\\ c^{-1}bc=b^2,\\ d^{-1}cd=c^2,\\ a^{-1}da=d^2'),2,'\\text{Higman group}');
+        add(br('a,b\\mid [a,b]=1'),2,'\\mathbb Z^2');
+        const el=id=>document.getElementById(id), options=el('gg-options'), buttons=[...options.querySelectorAll('button')], next=el('gg-next'), presentation=el('gg-presentation'), feedback=el('gg-feedback');
+        let round=[],i=0,score=0,answered=false;
+        function math(node,s,prefix=''){if(window.MathJax?.typesetClear) MathJax.typesetClear([node]);node.textContent=prefix+'\\('+s+'\\)';if(window.MathJax?.typesetPromise) MathJax.typesetPromise([node]).catch(()=>{});}
+        function status(){el('gg-count').textContent='GRUPO '+Math.min(i+1,10)+' / 10';el('gg-score').textContent='ACERTOS: '+score+' / '+(i+(answered?1:0));}
+        function show(){answered=false;status();feedback.textContent='';feedback.className='';options.hidden=false;next.hidden=true;buttons.forEach(b=>{b.disabled=false;b.className='';});math(presentation,round[i].p);}
+        function start(){const pool=bank.slice();for(let j=pool.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[pool[j],pool[k]]=[pool[k],pool[j]];}round=pool.slice(0,10);i=score=0;show();}
+        buttons.forEach(b=>b.addEventListener('click',()=>{if(answered)return;answered=true;const q=round[i],correct=Number(b.dataset.choice)===q.c;if(correct)score++;buttons.forEach((x,j)=>{x.disabled=true;if(j===q.c)x.className='gg-correct';else if(x===b)x.className='gg-wrong';});feedback.className=correct?'gg-correct':'gg-wrong';math(feedback,'G\\cong '+q.n,correct?'Correto! — ':'Incorreto! — ');status();next.textContent=i===9?'Ver resultado':'Próximo grupo';next.hidden=false;}));
+        next.addEventListener('click',()=>{if(i===10){start();return;}if(++i===10){options.hidden=true;feedback.textContent='';presentation.textContent='Resultado: '+score+' / 10';next.textContent='Jogar novamente';}else show();});
+        start();
+      })();
+      </script>
+    </section>
+
     <section id="photos" class="section photos-section" aria-labelledby="photos-title">
       <div class="section-header">
-        <h2 id="photos-title"><span class="section-index">05 /</span> Fotos</h2>
+        <h2 id="photos-title"><span class="section-index">06 /</span> Fotos</h2>
         <span class="section-aside">VIDA ACADÊMICA</span>
       </div>
       <div class="section-rule" aria-hidden="true"></div>
