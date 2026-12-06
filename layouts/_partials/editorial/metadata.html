@@ -1,0 +1,47 @@
+{{- $page := .page -}}
+{{- $profile := .profile -}}
+{{- $languages := site.Data.editorial_metadata -}}
+{{- $lang := $page.Language.Lang -}}
+{{- $meta := index $languages $lang -}}
+{{- $profileUrl := $page.Permalink -}}
+{{- $rootUrl := "/" | absURL -}}
+  <title>{{ $meta.title }}</title>
+  <meta name="description" content="{{ $meta.description }}">
+  <meta name="author" content="Pedro Cusinato">
+  <link rel="canonical" href="{{ $profileUrl }}">
+  {{- range $code, $version := $languages }}
+  <link rel="alternate" hreflang="{{ $version.language }}" href="{{ $version.path | absURL }}">
+  {{- end }}
+  <link rel="alternate" hreflang="x-default" href="{{ $rootUrl }}">
+  <meta property="og:type" content="profile">
+  <meta property="profile:first_name" content="Pedro">
+  <meta property="profile:last_name" content="Cusinato">
+  <meta property="og:title" content="{{ $meta.title }}">
+  <meta property="og:description" content="{{ $meta.description }}">
+  <meta property="og:site_name" content="Pedro Cusinato">
+  <meta property="og:url" content="{{ $profileUrl }}">
+  <meta property="og:locale" content="{{ $meta.locale }}">
+  {{- range $code, $version := $languages }}
+    {{- if ne $code $lang }}
+  <meta property="og:locale:alternate" content="{{ $version.locale }}">
+    {{- end }}
+  {{- end }}
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ $meta.title }}">
+  <meta name="twitter:description" content="{{ $meta.description }}">
+  {{- $university := dict "@type" "CollegeOrUniversity" "@id" "https://www.unb.br/#university" "name" "Universidade de Brasília" "alternateName" "UnB" "url" "https://www.unb.br/" -}}
+  {{- $topics := union (slice $meta.groupTheory $meta.proP) $profile.interests -}}
+  {{- $person := dict "@type" "Person" "@id" (printf "%s#person" $rootUrl) "name" "Pedro Cusinato" "givenName" "Pedro" "familyName" "Cusinato" "url" $rootUrl "description" $meta.description "jobTitle" $profile.role "affiliation" $university "alumniOf" $university "knowsAbout" $topics "sameAs" (slice "https://github.com/cusinato-math" "https://linkedin.com/in/pedro-cusinato" "https://lattes.cnpq.br/8931300517166648") -}}
+  {{- with resources.Get "media/authors/me.png" }}
+  <meta property="og:image" content="{{ .Permalink }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="{{ .Width }}">
+  <meta property="og:image:height" content="{{ .Height }}">
+  <meta property="og:image:alt" content="{{ $meta.portrait }}">
+  <meta name="twitter:image" content="{{ .Permalink }}">
+  <meta name="twitter:image:alt" content="{{ $meta.portrait }}">
+    {{- $person = merge $person (dict "image" .Permalink) -}}
+  {{- end }}
+  {{- $website := dict "@type" "WebSite" "@id" (printf "%s#website" $rootUrl) "url" $rootUrl "name" "Pedro Cusinato" -}}
+  {{- $schema := dict "@context" "https://schema.org" "@type" "ProfilePage" "@id" (printf "%s#profile" $profileUrl) "url" $profileUrl "name" $meta.title "description" $meta.description "inLanguage" $meta.language "isPartOf" $website "mainEntity" $person -}}
+  <script type="application/ld+json">{{ $schema | jsonify | safeJS }}</script>

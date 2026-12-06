@@ -1,0 +1,146 @@
+{
+  "en": {
+    "language": "en",
+    "locale": "en_US",
+    "title": "Pedro Cusinato — Mathematics | University of Brasília",
+    "description": "Pedro Cusinato, mathematics PhD student at the University of Brasília (UnB). Research in group theory, profinite groups, pro-p groups and p-adic analytic groups.",
+    "groupTheory": "Group theory",
+    "proP": "Pro-p groups",
+    "portrait": "Portrait of Pedro Cusinato",
+    "languages": "Languages",
+    "path": "/",
+    "primaryNames": [
+      "English",
+      "Portuguese",
+      "Spanish"
+    ]
+  },
+  "pt": {
+    "language": "pt-BR",
+    "locale": "pt_BR",
+    "title": "Pedro Cusinato — Matemática | Universidade de Brasília",
+    "description": "Pedro Cusinato, doutorando em Matemática na Universidade de Brasília (UnB). Pesquisa em teoria de grupos, grupos profinitos, pro-p e analíticos p-ádicos.",
+    "groupTheory": "Teoria de grupos",
+    "proP": "Grupos pro-p",
+    "portrait": "Retrato de Pedro Cusinato",
+    "languages": "Idiomas",
+    "path": "/pt/",
+    "primaryNames": [
+      "Inglês",
+      "Português",
+      "Espanhol"
+    ]
+  },
+  "es": {
+    "language": "es",
+    "locale": "es_ES",
+    "title": "Pedro Cusinato — Matemáticas | Universidad de Brasilia",
+    "description": "Pedro Cusinato, doctorando en matemáticas en la Universidad de Brasilia (UnB). Investiga la teoría de grupos, los grupos profinitos, pro-p y analíticos p-ádicos.",
+    "groupTheory": "Teoría de grupos",
+    "proP": "Grupos pro-p",
+    "portrait": "Retrato de Pedro Cusinato",
+    "languages": "Idiomas",
+    "path": "/es/",
+    "primaryNames": [
+      "Inglés",
+      "Portugués",
+      "Español"
+    ]
+  },
+  "fr": {
+    "language": "fr",
+    "locale": "fr_FR",
+    "title": "Pedro Cusinato — Mathématiques | Université de Brasília",
+    "description": "Pedro Cusinato, doctorant en mathématiques à l’Université de Brasília (UnB). Recherche en théorie des groupes, groupes profinis, pro-p et analytiques p-adiques.",
+    "groupTheory": "Théorie des groupes",
+    "proP": "Groupes pro-p",
+    "portrait": "Portrait de Pedro Cusinato",
+    "languages": "Langues",
+    "path": "/fr/",
+    "primaryNames": [
+      "Anglais",
+      "Portugais",
+      "Espagnol"
+    ]
+  },
+  "de": {
+    "language": "de",
+    "locale": "de_DE",
+    "title": "Pedro Cusinato — Mathematik | Universität Brasília",
+    "description": "Pedro Cusinato, Doktorand der Mathematik an der Universität Brasília (UnB). Forschung zur Gruppentheorie, zu profiniten Gruppen, Pro-p-Gruppen und p-adisch analytischen Gruppen.",
+    "groupTheory": "Gruppentheorie",
+    "proP": "Pro-p-Gruppen",
+    "portrait": "Porträt von Pedro Cusinato",
+    "languages": "Sprachen",
+    "path": "/de/",
+    "primaryNames": [
+      "Englisch",
+      "Portugiesisch",
+      "Spanisch"
+    ]
+  },
+  "it": {
+    "language": "it",
+    "locale": "it_IT",
+    "title": "Pedro Cusinato — Matematica | Università di Brasília",
+    "description": "Pedro Cusinato, dottorando in matematica presso l’Università di Brasília (UnB). Ricerca in teoria dei gruppi, gruppi profiniti, pro-p e analitici p-adici.",
+    "groupTheory": "Teoria dei gruppi",
+    "proP": "Gruppi pro-p",
+    "portrait": "Ritratto di Pedro Cusinato",
+    "languages": "Lingue",
+    "path": "/it/",
+    "primaryNames": [
+      "Inglese",
+      "Portoghese",
+      "Spagnolo"
+    ]
+  },
+  "ru": {
+    "language": "ru",
+    "locale": "ru_RU",
+    "title": "Pedro Cusinato — Математика | Университет Бразилиа",
+    "description": "Педро Кузинато (Pedro Cusinato) — аспирант по математике в Университете Бразилиа (UnB). Теория групп, проконечные группы, про-p-группы и p-адические аналитические группы.",
+    "groupTheory": "Теория групп",
+    "proP": "Про-p-группы",
+    "portrait": "Портрет Педро Кузинато",
+    "languages": "Языки",
+    "path": "/ru/",
+    "primaryNames": [
+      "Английский",
+      "Португальский",
+      "Испанский"
+    ]
+  },
+  "ja": {
+    "language": "ja",
+    "locale": "ja_JP",
+    "title": "Pedro Cusinato — 数学 | ブラジリア大学",
+    "description": "Pedro Cusinato（ブラジリア大学・数学専攻博士課程）。群論、特に射有限群、pro-p 群、p 進解析群を研究しています。",
+    "groupTheory": "群論",
+    "proP": "pro-p 群",
+    "portrait": "Pedro Cusinato の肖像",
+    "languages": "言語",
+    "path": "/ja/",
+    "primaryNames": [
+      "英語",
+      "ポルトガル語",
+      "スペイン語"
+    ]
+  },
+  "zh": {
+    "language": "zh-CN",
+    "locale": "zh_CN",
+    "title": "Pedro Cusinato — 数学 | 巴西利亚大学",
+    "description": "Pedro Cusinato 是巴西利亚大学（UnB）的数学博士研究生，研究方向包括群论、预有限群、pro-p 群和 p 进解析群。",
+    "groupTheory": "群论",
+    "proP": "pro-p 群",
+    "portrait": "Pedro Cusinato 的肖像",
+    "languages": "语言",
+    "path": "/zh/",
+    "primaryNames": [
+      "英语",
+      "葡萄牙语",
+      "西班牙语"
+    ]
+  }
+}

@@ -9,7 +9,19 @@
     if (!button) return;
     const dark = root.getAttribute('data-theme') === 'dark';
     button.setAttribute('aria-pressed', String(dark));
-    button.setAttribute('aria-label', root.lang.startsWith('fr') ? (dark ? 'Passer au thème clair' : 'Passer au thème sombre') : root.lang.startsWith('es') ? (dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro') : root.lang.startsWith('pt') ? (dark ? 'Alternar para tema claro' : 'Alternar para tema escuro') : (dark ? 'Switch to light theme' : 'Switch to dark theme'));
+    const labels = {
+      en: ['Switch to light theme', 'Switch to dark theme'],
+      pt: ['Alternar para tema claro', 'Alternar para tema escuro'],
+      es: ['Cambiar al tema claro', 'Cambiar al tema oscuro'],
+      fr: ['Passer au thème clair', 'Passer au thème sombre'],
+      de: ['Zum hellen Farbschema wechseln', 'Zum dunklen Farbschema wechseln'],
+      it: ['Passa al tema chiaro', 'Passa al tema scuro'],
+      ru: ['Переключиться на светлую тему', 'Переключиться на тёмную тему'],
+      ja: ['ライトテーマに切り替える', 'ダークテーマに切り替える'],
+      zh: ['切换到浅色主题', '切换到深色主题']
+    };
+    const localized = labels[root.lang.toLowerCase().split('-')[0]] || labels.en;
+    button.setAttribute('aria-label', localized[dark ? 0 : 1]);
   }
 
   if (button) {

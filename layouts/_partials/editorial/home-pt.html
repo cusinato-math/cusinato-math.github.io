@@ -10,39 +10,7 @@
   {{- with site.Params.hugoblox.verification.google }}
   <meta name="google-site-verification" content="{{ . }}">
   {{- end }}
-  <meta name="description" content="Pedro Cusinato é doutorando em Matemática na Universidade de Brasília, com pesquisa em grupos profinitos, grupos pro-p e grupos analíticos p-ádicos.">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Pedro Cusinato — Matemática">
-  <meta property="og:description" content="Pedro Cusinato é doutorando em Matemática na Universidade de Brasília, com pesquisa em grupos profinitos, grupos pro-p e grupos analíticos p-ádicos.">
-  <meta property="og:site_name" content="Pedro Cusinato">
-  <meta property="og:locale" content="pt_BR">
-  {{- with resources.Get "media/authors/me.png" }}
-  <meta property="og:image" content="{{ .Permalink }}">
-  <meta name="twitter:image" content="{{ .Permalink }}">
-  {{- end }}
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Pedro Cusinato — Matemática | Universidade de Brasília">
-  <meta name="twitter:description" content="Pedro Cusinato é doutorando em Matemática na Universidade de Brasília, com pesquisa em grupos profinitos, grupos pro-p e grupos analíticos p-ádicos.">
-  <meta property="og:url" content="{{ .Permalink }}">
-  <link rel="canonical" href="{{ .Permalink }}">
-  <link rel="alternate" hreflang="en" href="{{ "/" | absURL }}">
-  <link rel="alternate" hreflang="pt-BR" href="{{ "/pt/" | absURL }}">
-  <link rel="alternate" hreflang="es" href="{{ "/es/" | absURL }}">
-  <link rel="alternate" hreflang="fr" href="{{ "/fr/" | absURL }}">
-  <link rel="alternate" hreflang="de" href="{{ "/de/" | absURL }}">
-  <link rel="alternate" hreflang="it" href="{{ "/it/" | absURL }}">
-  <link rel="alternate" hreflang="ru" href="{{ "/ru/" | absURL }}">
-  <link rel="alternate" hreflang="ja" href="{{ "/ja/" | absURL }}">
-  <link rel="alternate" hreflang="zh-CN" href="{{ "/zh/" | absURL }}">
-  <link rel="alternate" hreflang="x-default" href="{{ "/" | absURL }}">
-  <title>Pedro Cusinato — Matemática | Universidade de Brasília</title>
-  {{- $profileUrl := .Permalink -}}
-  {{- $person := dict "@type" "Person" "@id" (printf "%s#person" $profileUrl) "name" "Pedro Cusinato" "givenName" "Pedro" "familyName" "Cusinato" "url" $profileUrl "description" "Pedro Cusinato é doutorando em Matemática na Universidade de Brasília, com pesquisa em grupos profinitos, grupos pro-p e grupos analíticos p-ádicos." "jobTitle" "Doutorando em Matemática" "affiliation" (dict "@type" "CollegeOrUniversity" "name" "Universidade de Brasília" "url" "https://www.unb.br/") "knowsAbout" (slice "Grupos profinitos" "Grupos pro-p" "Teoria combinatória de grupos" "Grupos analíticos p-ádicos") "sameAs" (slice "https://github.com/cusinato-math" "https://linkedin.com/in/pedro-cusinato" "https://lattes.cnpq.br/8931300517166648") -}}
-  {{- with resources.Get "media/authors/me.png" -}}
-    {{- $person = merge $person (dict "image" .Permalink) -}}
-  {{- end -}}
-  {{- $schema := dict "@context" "https://schema.org" "@type" "ProfilePage" "@id" (printf "%s#profile" $profileUrl) "url" $profileUrl "name" "Pedro Cusinato — Matemática | Universidade de Brasília" "mainEntity" $person -}}
-  <script type="application/ld+json">{{ $schema | jsonify | safeJS }}</script>
+  {{ partial "editorial/metadata.html" (dict "page" . "profile" $profile) }}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -62,7 +30,7 @@
     };
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-  <script defer src="{{ "/js/editorial.js" | relURL }}?v=4"></script>
+  <script defer src="{{ "/js/editorial.js" | relURL }}?v=5"></script>
 <style>
 .site-header .navigation-row {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px}
 .site-header .site-nav {flex:1 1 auto;min-width:0;max-width:100%;gap:clamp(10px,2vw,30px)}
@@ -118,7 +86,7 @@
     <section id="bio" class="section bio-section" aria-labelledby="bio-title">
       <div class="section-header bio-section-header">
         <span class="section-index">01 / BIOGRAFIA</span>
-        <span class="section-aside">SOBRE &amp; PESQUISA</span>
+        <span class="section-aside">PERFIL E PESQUISA</span>
       </div>
       <div class="bio-grid">
         <div class="portrait-column">
@@ -136,7 +104,7 @@
           <div class="bio-divider"></div>
           <div class="bio-copy">{{ $profile.bio | markdownify }}</div>
           <div class="interest-panel">
-            <h2 class="minor-heading">INTERESSES DE PESQUISA</h2>
+            <h2 class="minor-heading">ÁREAS DE PESQUISA</h2>
             <ul class="interest-list">
               {{- range $profile.interests -}}
               <li>{{ . }}</li>
@@ -202,7 +170,7 @@
     <section id="talks" class="section listing-section" aria-labelledby="talks-title">
       <div class="section-header">
         <h2 id="talks-title"><span class="section-index">03 /</span> Palestras</h2>
-        <span class="section-aside">SEMINÁRIOS &amp; EVENTOS</span>
+        <span class="section-aside">SEMINÁRIOS E EVENTOS</span>
       </div>
       <div class="section-rule" aria-hidden="true"></div>
       <ol class="entry-list talk-list">
@@ -288,7 +256,7 @@
     <section id="photos" class="section photos-section" aria-labelledby="photos-title">
       <div class="section-header">
         <h2 id="photos-title"><span class="section-index">05 /</span> Fotos</h2>
-        <span class="section-aside">MOMENTOS ACADÊMICOS</span>
+        <span class="section-aside">VIDA ACADÊMICA</span>
       </div>
       <div class="section-rule" aria-hidden="true"></div>
       <div class="photos-grid">

@@ -15,7 +15,7 @@ status:
   icon: ""
 role: 数学博士研究生
 bio: |
-  我在巴西利亚大学攻读数学博士学位，导师为[Pavel Zalesskii](https://mat.unb.br/~pz/index.html)。我于2023年和2026年分别在该校获得数学学士和硕士学位，硕士导师为[Theo Zapata](https://mat.unb.br/zapata/)。我的研究领域是群论，主要关注预有限群，尤其是预有限群与 pro-p 群的组合理论，以及 p 进解析群。
+  我目前在巴西利亚大学攻读数学博士学位，导师为 [Pavel Zalesskii](https://mat.unb.br/~pz/index.html)。我分别于2023年和2026年在该校获得数学学士学位和硕士学位，硕士论文导师为 [Theo Zapata](https://mat.unb.br/zapata/)。我的研究领域是群论，尤其关注预有限群、预有限群与 pro-p 群的组合理论，以及 p 进解析群。
 
 affiliations:
   - name: Universidade de Brasília
@@ -40,15 +40,15 @@ interests:
   - 剩余有限群
 
 education:
-  - degree: 数学博士（在读）
+  - degree: 数学博士研究生（在读）
     institution: Universidade de Brasília
     start: 2026
-    summary: '导师： [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
+    summary: '导师：[Pavel Zalesskii](https://mat.unb.br/~pz/index.html)。'
   - degree: 数学硕士
     institution: Universidade de Brasília
     start: 2024
     end: 2026
-    summary: '硕士论文： *Grupos analíticos p-ádicos de dimensões pequenas*. 导师： [Theo Zapata](https://mat.unb.br/zapata/).'
+    summary: '硕士论文： *Grupos analíticos p-ádicos de dimensões pequenas*。导师：[Theo Zapata](https://mat.unb.br/zapata/)。'
     button:
       text: 下载硕士论文（葡萄牙语）
       url: /resume.pdf
@@ -59,13 +59,13 @@ education:
     end: 2023
 
 experience:
-  - role: 本科课程助教与辅导员
+  - role: 本科课程助教及学习辅导
     org: Universidade de Brasília
     start: 2022
     end: 2023
     summary: |
-      担任代数学、数论和微积分等本科课程的助教与辅导员。
-  - role: 本科无障碍学习辅导员
+      担任代数学、数论和微积分等本科课程的助教及学习辅导工作。
+  - role: 本科生无障碍学习辅导
     org: Universidade de Brasília
     start: 2022
     end: 2023

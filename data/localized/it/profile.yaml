@@ -15,7 +15,7 @@ status:
   icon: ""
 role: Dottorando in matematica
 bio: |
-  Sono dottorando in matematica presso l’Università di Brasília, sotto la supervisione di [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). Ho conseguito la laurea (2023) e la laurea magistrale (2026) in matematica presso la stessa università. Il relatore della mia tesi magistrale è stato [Theo Zapata](https://mat.unb.br/zapata/). Mi occupo di teoria dei gruppi, principalmente di gruppi profiniti, teoria combinatoria dei gruppi profiniti e pro-p e gruppi analitici p-adici.
+  Sono dottorando in matematica presso l’Università di Brasília, sotto la supervisione di [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). Ho conseguito la laurea (2023) e la laurea magistrale (2026) in matematica presso la stessa università. Il relatore della mia tesi magistrale è stato [Theo Zapata](https://mat.unb.br/zapata/). Mi occupo di teoria dei gruppi, con particolare interesse per i gruppi profiniti, la teoria combinatoria dei gruppi profiniti e dei gruppi pro-p, e i gruppi analitici p-adici.
 
 affiliations:
   - name: Universidade de Brasília
@@ -43,12 +43,12 @@ education:
   - degree: Dottorato in matematica (in corso)
     institution: Universidade de Brasília
     start: 2026
-    summary: 'Relatore: [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
+    summary: 'Supervisore: [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
   - degree: Laurea magistrale in matematica
     institution: Universidade de Brasília
     start: 2024
     end: 2026
-    summary: 'Tesi magistrale: *Gruppi analitici p-adici de dimensões pequenas*. Relatore: [Theo Zapata](https://mat.unb.br/zapata/).'
+    summary: 'Tesi magistrale: *Grupos analíticos p-ádicos de dimensões pequenas*. Relatore: [Theo Zapata](https://mat.unb.br/zapata/).'
     button:
       text: Scarica la tesi magistrale
       url: /resume.pdf
@@ -59,12 +59,12 @@ education:
     end: 2023
 
 experience:
-  - role: Tutor didattico universitario
+  - role: Assistente alla didattica e tutor universitario
     org: Universidade de Brasília
     start: 2022
     end: 2023
     summary: |
-      Ho svolto attività di tutorato in algebra, teoria dei numeri e analisi nei corsi di laurea.
+      Ho svolto attività di assistenza didattica e tutorato in algebra, teoria dei numeri e analisi nei corsi di laurea.
   - role: Tutor per l’accessibilità
     org: Universidade de Brasília
     start: 2022
@@ -90,5 +90,5 @@ awards:
   - title: Riconoscimento per merito accademico
     awarder: Instituto de Ciências Exatas
     date: "2024-03-01"
-    summary: Premiato come miglior laureato in matematica del secondo semestre 2023.
+    summary: Premiato come miglior studente della coorte di laurea in matematica del secondo semestre del 2023.
     icon: hero/trophy

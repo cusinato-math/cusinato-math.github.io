@@ -15,7 +15,7 @@ status:
   icon: ""
 role: Doktorand der Mathematik
 bio: |
-  Ich promoviere in Mathematik an der Universität Brasília unter der Betreuung von [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). An derselben Universität habe ich meinen Bachelor (2023) und Master (2026) in Mathematik abgeschlossen. Mein Masterarbeitsbetreuer war [Theo Zapata](https://mat.unb.br/zapata/). Ich arbeite in der Gruppentheorie, insbesondere über profinite Gruppen, kombinatorische Theorie profiniter und Pro-p-Gruppen sowie p-adisch analytische Gruppen.
+  Ich promoviere in Mathematik an der Universität Brasília unter der Betreuung von [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). An derselben Universität habe ich meinen Bachelorabschluss (2023) und meinen Masterabschluss (2026) in Mathematik erworben. Meine Masterarbeit wurde von [Theo Zapata](https://mat.unb.br/zapata/) betreut. Mein Forschungsgebiet ist die Gruppentheorie, insbesondere profinite Gruppen, die kombinatorische Theorie profiniter Gruppen und Pro-p-Gruppen sowie p-adisch analytische Gruppen.
 
 affiliations:
   - name: Universidade de Brasília
@@ -37,10 +37,10 @@ interests:
   - Profinite Gruppen
   - Kombinatorische Gruppentheorie
   - p-adisch analytische Gruppen
-  - Residual endliche Gruppen
+  - Residuell endliche Gruppen
 
 education:
-  - degree: Promotion in Mathematik (laufend)
+  - degree: Promotionsstudium in Mathematik (laufend)
     institution: Universidade de Brasília
     start: 2026
     summary: 'Betreuer: [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
@@ -48,7 +48,7 @@ education:
     institution: Universidade de Brasília
     start: 2024
     end: 2026
-    summary: 'Masterarbeit: *p-adisch analytische Gruppen de dimensões pequenas*. Betreuer: [Theo Zapata](https://mat.unb.br/zapata/).'
+    summary: 'Masterarbeit: *Grupos analíticos p-ádicos de dimensões pequenas*. Betreuer: [Theo Zapata](https://mat.unb.br/zapata/).'
     button:
       text: Masterarbeit herunterladen
       url: /resume.pdf
@@ -59,7 +59,7 @@ education:
     end: 2023
 
 experience:
-  - role: Tutor im Bachelorstudium
+  - role: Übungsleiter und Tutor im Bachelorstudium
     org: Universidade de Brasília
     start: 2022
     end: 2023
@@ -70,7 +70,7 @@ experience:
     start: 2022
     end: 2023
     summary: |
-      Ich unterstützte neurodivergente Studierende im Rahmen von Tutorien und Barrierefreiheit.
+      Ich unterstützte neurodivergente Bachelorstudierende durch Tutorien und Maßnahmen zur Barrierefreiheit.
 
 languages:
   - name: Portugiesisch

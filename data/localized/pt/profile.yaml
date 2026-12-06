@@ -15,7 +15,7 @@ status:
   icon: ""
 role: Doutorando em Matemática
 bio: |
-  Sou doutorando em Matemática na Universidade de Brasília, sob a orientação de [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). Sou bacharel (2023) e mestre (2026) em Matemática pela Universidade de Brasília. Meu orientador de mestrado foi [Theo Zapata](https://mat.unb.br/zapata/). Trabalho em teoria de grupos, com interesse principalmente em grupos profinitos, especialmente na teoria combinatória de grupos profinitos e pro-p, e em grupos analíticos p-ádicos.
+  Sou doutorando em matemática na Universidade de Brasília, sob a orientação de [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). Obtive os títulos de bacharel (2023) e mestre (2026) em matemática pela mesma universidade. Meu orientador de mestrado foi [Theo Zapata](https://mat.unb.br/zapata/). Minha pesquisa é em teoria de grupos, com ênfase em grupos profinitos, na teoria combinatória de grupos profinitos e de grupos pro-p, e em grupos analíticos p-ádicos.
 
 affiliations:
   - name: Universidade de Brasília
@@ -70,7 +70,7 @@ experience:
     start: 2022
     end: 2023
     summary: |
-      Prestei apoio de acessibilidade e tutoria a estudantes neurodivergentes de graduação.
+      Prestei apoio à acessibilidade e ofereci tutoria a estudantes neurodivergentes da graduação.
 
 languages:
   - name: Português
@@ -90,5 +90,5 @@ awards:
   - title: Homenagem por destaque acadêmico
     awarder: Instituto de Ciências Exatas
     date: "2024-03-01"
-    summary: Premiado como melhor estudante da turma de graduação em Matemática de 2023/2.
+    summary: Reconhecido como o melhor estudante da turma de graduação em Matemática do segundo semestre de 2023.
     icon: hero/trophy

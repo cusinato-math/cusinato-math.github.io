@@ -13,9 +13,9 @@ postnominals:
   - MIEEE
 status:
   icon: ""
-role: 数学専攻博士課程学生
+role: 数学専攻博士課程在籍
 bio: |
-  ブラジリア大学で[Pavel Zalesskii](https://mat.unb.br/~pz/index.html)教授の指導のもと、数学の博士課程に在籍しています。同大学で数学の学士号（2023年）と修士号（2026年）を取得しました。修士課程の指導教員は[Theo Zapata](https://mat.unb.br/zapata/)教授です。専門は群論で、特に射有限群とpro-p群の組合せ群論、およびp進解析群に関心があります。
+  ブラジリア大学の数学専攻博士課程に在籍し、[Pavel Zalesskii](https://mat.unb.br/~pz/index.html) 教授の指導を受けています。同大学で数学の学士号（2023年）と修士号（2026年）を取得しました。修士論文の指導教員は [Theo Zapata](https://mat.unb.br/zapata/) 教授でした。専門は群論で、特に射有限群、射有限群および pro-p 群の組合せ群論、p 進解析群に関心があります。
 
 affiliations:
   - name: Universidade de Brasília
@@ -37,23 +37,23 @@ interests:
   - 射有限群
   - 組合せ群論
   - p進解析群
-  - 残留有限群
+  - 残余有限群（residually finite groups）
 
 education:
-  - degree: 数学博士課程（在学中）
+  - degree: 博士課程（数学専攻・在学中）
     institution: Universidade de Brasília
     start: 2026
-    summary: '指導教員： [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
-  - degree: 数学修士
+    summary: '指導教員：[Pavel Zalesskii](https://mat.unb.br/~pz/index.html)。'
+  - degree: 修士（数学）
     institution: Universidade de Brasília
     start: 2024
     end: 2026
-    summary: '修士論文： *Grupos analíticos p-ádicos de dimensões pequenas*. 指導教員： [Theo Zapata](https://mat.unb.br/zapata/).'
+    summary: '修士論文： *Grupos analíticos p-ádicos de dimensões pequenas*。指導教員：[Theo Zapata](https://mat.unb.br/zapata/)。'
     button:
       text: 修士論文をダウンロード（ポルトガル語）
       url: /resume.pdf
       icon: hero/arrow-down-tray
-  - degree: 数学学士
+  - degree: 学士（数学）
     institution: Universidade de Brasília
     start: 2021
     end: 2023
@@ -70,7 +70,7 @@ experience:
     start: 2022
     end: 2023
     summary: |
-      神経多様性のある学部生に学習支援とアクセシビリティ支援を行いました。
+      神経多様性のある学部生に学習面およびアクセシビリティの支援を行いました。
 
 languages:
   - name: ポルトガル語
@@ -90,5 +90,5 @@ awards:
   - title: 優秀学生表彰
     awarder: Instituto de Ciências Exatas
     date: "2024-03-01"
-    summary: 2023年度後期の数学学士課程の最優秀学生として表彰されました。
+    summary: 2023年度後期の学士（数学）課程の最優秀学生として表彰されました。
     icon: hero/trophy

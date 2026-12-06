@@ -15,7 +15,7 @@ status:
   icon: ""
 role: Doctorant en mathématiques
 bio: |
-  Je suis doctorant en mathématiques à l’Université de Brasília, sous la direction de [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). Je suis titulaire d’une licence (2023) et d’un master (2026) en mathématiques de cette même université. Mon directeur de mémoire de master était [Theo Zapata](https://mat.unb.br/zapata/). Je travaille en théorie des groupes, principalement sur les groupes profinis, notamment la théorie combinatoire des groupes profinis et pro-p, ainsi que sur les groupes analytiques p-adiques.
+  Je suis doctorant en mathématiques à l’Université de Brasília, sous la direction de [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). J’ai obtenu une licence (2023) et un master (2026) en mathématiques dans cette même université. Mon mémoire de master a été dirigé par [Theo Zapata](https://mat.unb.br/zapata/). Mes recherches portent sur la théorie des groupes, en particulier les groupes profinis, la théorie combinatoire des groupes profinis et des groupes pro-p, ainsi que les groupes analytiques p-adiques.
 
 affiliations:
   - name: Universidade de Brasília
@@ -43,12 +43,12 @@ education:
   - degree: Doctorat en mathématiques (en cours)
     institution: Universidade de Brasília
     start: 2026
-    summary: 'Directeur : [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
+    summary: 'Directeur de recherche : [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
   - degree: Master en mathématiques
     institution: Universidade de Brasília
     start: 2024
     end: 2026
-    summary: 'Mémoire de master : *Groupes analytiques p-adiques de dimensões pequenas*. Directeur : [Theo Zapata](https://mat.unb.br/zapata/).'
+    summary: 'Mémoire de master : *Grupos analíticos p-ádicos de dimensões pequenas*. Directeur de recherche : [Theo Zapata](https://mat.unb.br/zapata/).'
     button:
       text: Télécharger le mémoire de master
       url: /resume.pdf
@@ -70,7 +70,7 @@ experience:
     start: 2022
     end: 2023
     summary: |
-      J’ai accompagné des étudiants neurodivergents en licence dans le cadre du tutorat et de l’accessibilité.
+      J’ai assuré un tutorat et un accompagnement en matière d’accessibilité auprès d’étudiants neurodivergents en licence.
 
 languages:
   - name: Portugais

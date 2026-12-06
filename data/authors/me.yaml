@@ -15,12 +15,7 @@ status:
   icon: ""
 role: PhD student in Mathematics
 bio: |
-  I'm a PhD student in Mathematics at Univesity of Brasília under the 
-  supervision of [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). I am BSc (2023) and MSc (2026) in 
-  Mathematics by Universiy of Brasília. My master's advisor was [Theo
-  Zapata](https://mat.unb.br/zapata/). I work in group theory and my main research interests lies
-  in profinite groups, especially combinatorial theory for profinite 
-  and pro-p groups and p-adic analytic groups.
+  I am a PhD student in mathematics at the University of Brasília, under the supervision of [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). I earned my BSc (2023) and MSc (2026) in mathematics at the same university. My master's advisor was [Theo Zapata](https://mat.unb.br/zapata/). My research is in group theory, with a particular focus on profinite groups, the combinatorial theory of profinite and pro-p groups, and p-adic analytic groups.
 
 affiliations:
   - name: Universidade de Brasília
@@ -29,7 +24,7 @@ affiliations:
 links:
   - icon: at-symbol
     url: mailto:cusinato.pedro@gmail.com
-    label: E-mail Me
+    label: Email
   - icon: brands/github
     url: https://github.com/cusinato-math
   - icon: brands/linkedin
@@ -55,7 +50,7 @@ education:
     end: 2026
     summary: 'Thesis: *Grupos analíticos p-ádicos de dimensões pequenas*. Advisor: [Theo Zapata](https://mat.unb.br/zapata/).'
     button:
-      text: Download thesis (in portuguese)
+      text: Download master's thesis (in Portuguese)
       url: /resume.pdf
       icon: hero/arrow-down-tray
   - degree: BSc in Mathematics
@@ -69,15 +64,13 @@ experience:
     start: 2022
     end: 2023
     summary: |
-      I was a teaching assistant and tutor in various undergraduate courses
-      in Algebra, Number Theory and Calculus.
+      I served as a teaching assistant and tutor in undergraduate courses in algebra, number theory, and calculus.
   - role: Undergraduate Accessibility Tutor
     org: Universidade de Brasília
     start: 2022
     end: 2023
     summary: |
-      I gave accessibility support and tutoring to neurodivergent undergraduate
-      students.
+      I provided accessibility support and tutoring to neurodivergent undergraduate students.
 
 languages:
   - name: Portuguese
@@ -94,8 +87,8 @@ languages:
     label: Beginner
 
 awards:
-  - title: Honour for outstanding student
+  - title: Academic excellence award
     awarder: Instituto de Ciências Exatas
     date: "2024-03-01"
-    summary: Awarded as the best student of the Math undergraduate class of 2023/2.
+    summary: Recognized as the top student in the mathematics undergraduate class of the second semester of 2023.
     icon: hero/trophy

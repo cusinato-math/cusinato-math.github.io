@@ -15,7 +15,7 @@ status:
   icon: ""
 role: Аспирант по математике
 bio: |
-  Я аспирант по математике в Университете Бразилиа под руководством [Павла Залесского](https://mat.unb.br/~pz/index.html). В том же университете я получил степени бакалавра (2023) и магистра (2026) по математике. Руководителем моей магистерской диссертации был [Тео Сапата](https://mat.unb.br/zapata/). Я занимаюсь теорией групп, прежде всего проконечными группами, комбинаторной теорией проконечных и про-p-групп, а также p-адическими аналитическими группами.
+  Я аспирант по математике в Университете Бразилиа, работаю под руководством [Павла Залесского](https://mat.unb.br/~pz/index.html). В том же университете я получил степени бакалавра (2023) и магистра (2026) по математике. Моей магистерской диссертацией руководил [Тео Сапата (Theo Zapata)](https://mat.unb.br/zapata/). Моя область исследований — теория групп, в частности проконечные группы, комбинаторная теория проконечных групп и про-p-групп, а также p-адические аналитические группы.
 
 affiliations:
   - name: Universidade de Brasília
@@ -24,7 +24,7 @@ affiliations:
 links:
   - icon: at-symbol
     url: mailto:cusinato.pedro@gmail.com
-    label: E-mail
+    label: Электронная почта
   - icon: brands/github
     url: https://github.com/cusinato-math
   - icon: brands/linkedin
@@ -37,18 +37,18 @@ interests:
   - Проконечные группы
   - Комбинаторная теория групп
   - p-адические аналитические группы
-  - Аппроксимируемые конечными группами группы
+  - Резидуально конечные группы
 
 education:
-  - degree: Аспирантура по математике (в процессе)
+  - degree: Аспирантура по математике (обучаюсь)
     institution: Universidade de Brasília
     start: 2026
-    summary: 'Научный руководитель: [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
+    summary: 'Научный руководитель: [Павел Залесский (Pavel Zalesskii)](https://mat.unb.br/~pz/index.html).'
   - degree: Магистратура по математике
     institution: Universidade de Brasília
     start: 2024
     end: 2026
-    summary: 'Магистерская диссертация: *p-адические аналитические группы de dimensões pequenas*. Научный руководитель: [Theo Zapata](https://mat.unb.br/zapata/).'
+    summary: 'Магистерская диссертация: *Grupos analíticos p-ádicos de dimensões pequenas*. Научный руководитель: [Тео Сапата (Theo Zapata)](https://mat.unb.br/zapata/).'
     button:
       text: Скачать диссертацию
       url: /resume.pdf
@@ -59,7 +59,7 @@ education:
     end: 2023
 
 experience:
-  - role: Ассистент и тьютор бакалавриата
+  - role: Ассистент преподавателя и тьютор бакалавриата
     org: Universidade de Brasília
     start: 2022
     end: 2023

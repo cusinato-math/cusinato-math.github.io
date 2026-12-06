@@ -15,7 +15,7 @@ status:
   icon: ""
 role: Doctorando en Matemáticas
 bio: |
-  Soy doctorando en Matemáticas en la Universidad de Brasilia, bajo la dirección de [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). Soy graduado (2023) y máster (2026) en Matemáticas por la Universidad de Brasilia. Mi director de máster fue [Theo Zapata](https://mat.unb.br/zapata/). Trabajo en teoría de grupos, principalmente en grupos profinitos, en particular en la teoría combinatoria de grupos profinitos y pro-p, y en grupos analíticos p-ádicos.
+  Soy doctorando en matemáticas en la Universidad de Brasilia, bajo la dirección de [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). Obtuve el grado (2023) y el máster (2026) en matemáticas en esa misma universidad. Mi director de máster fue [Theo Zapata](https://mat.unb.br/zapata/). Investigo en teoría de grupos, con especial interés en los grupos profinitos, la teoría combinatoria de los grupos profinitos y pro-p, y los grupos analíticos p-ádicos.
 
 affiliations:
   - name: Universidade de Brasília
@@ -24,7 +24,7 @@ affiliations:
 links:
   - icon: at-symbol
     url: mailto:cusinato.pedro@gmail.com
-    label: E-mail
+    label: Correo electrónico
   - icon: brands/github
     url: https://github.com/cusinato-math
   - icon: brands/linkedin
@@ -70,7 +70,7 @@ experience:
     start: 2022
     end: 2023
     summary: |
-      Proporcioné apoyo de accesibilidad y tutoría a estudiantes neurodivergentes de grado.
+      Proporcioné apoyo en materia de accesibilidad y tutoría a estudiantes universitarios neurodivergentes.
 
 languages:
   - name: Portugués
@@ -78,7 +78,7 @@ languages:
     label: Nativo
   - name: Inglés
     level: 5
-    label: Fluido
+    label: Fluidez
   - name: Español
     level: 2
     label: Básico

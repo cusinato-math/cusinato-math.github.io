@@ -2,11 +2,11 @@
   event: Seminario di algebra, Università di Brasília (UnB)
   date: 27 luglio 2025
   time: 14:30
-  format: Seminario
+  format: Relazione seminariale
   language: Inglese
   announcement: https://mat.unb.br/index.php/outras-noticias/993-seminario-de-algebra-27-07-2025
   abstract: /uploads/abstract-2025-07-27.pdf
-  abstract_label: Riassunto (Portoghese)
+  abstract_label: Abstract (in portoghese)
 
 - title: Grupos analíticos pro-p de dimensão quatro
   event: 35º Colloquio brasiliano di matematica (IMPA)
@@ -21,8 +21,8 @@
   date: 8 maggio 2026
   time: 14:30
   abstract: /uploads/abstract-2026-05-08.pdf
-  abstract_label: Riassunto
-  format: Seminario
+  abstract_label: Abstract
+  format: Relazione seminariale
   language: Inglese
 
 - title: On commensurations of pro-C groups
@@ -30,16 +30,16 @@
   date: 2 luglio 2026
   time: 15:00
   abstract: /uploads/abstract-2026-07-02.pdf
-  abstract_label: Riassunto
-  format: Relazione a convegno
+  abstract_label: Abstract
+  format: Relazione a un convegno
   language: Inglese
 
 - title: The local retraction property for virtually free pro-p groups
   event: Group Theory and Applications – Convegno in onore del 75º compleanno di Norai Rocco
   date: 24 novembre 2026
   time: 17:50
-  format: Relazione a convegno
+  format: Relazione a un convegno
   language: Inglese
   announcement: https://sites.google.com/unisa.it/norairocco75conference/home
   abstract: /uploads/abstract-2026-11-24.pdf
-  abstract_label: Riassunto
+  abstract_label: Abstract

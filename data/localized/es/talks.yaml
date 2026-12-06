@@ -2,14 +2,14 @@
   event: Seminario de Álgebra, Universidad de Brasilia (UnB)
   date: 27 de julio de 2025
   time: 14:30
-  format: Charla de seminario
+  format: Exposición en seminario
   language: Inglés
   announcement: https://mat.unb.br/index.php/outras-noticias/993-seminario-de-algebra-27-07-2025
   abstract: /uploads/abstract-2025-07-27.pdf
-  abstract_label: Resumen (Portugués)
+  abstract_label: Resumen (en portugués)
 
 - title: Grupos analíticos pro-p de dimensão quatro
-  event: 35º Coloquio Brasileño de Matemáticas (IMPA)
+  event: 35.º Coloquio Brasileño de Matemáticas (IMPA)
   date: 31 de julio de 2025
   time: 11:40
   format: Presentación de póster
@@ -22,7 +22,7 @@
   time: 14:30
   abstract: /uploads/abstract-2026-05-08.pdf
   abstract_label: Resumen
-  format: Charla de seminario
+  format: Exposición en seminario
   language: Inglés
 
 - title: On commensurations of pro-C groups

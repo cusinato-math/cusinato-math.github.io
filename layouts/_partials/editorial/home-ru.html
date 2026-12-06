@@ -10,39 +10,7 @@
   {{- with site.Params.hugoblox.verification.google }}
   <meta name="google-site-verification" content="{{ . }}">
   {{- end }}
-  <meta name="description" content="Педро Кузинато — аспирант по математике в Университете Бразилиа. Его исследования посвящены проконечным группам, про-p-группам и p-адическим аналитическим группам.">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Pedro Cusinato — Математика">
-  <meta property="og:description" content="Педро Кузинато — аспирант по математике в Университете Бразилиа. Его исследования посвящены проконечным группам, про-p-группам и p-адическим аналитическим группам.">
-  <meta property="og:site_name" content="Pedro Cusinato">
-  <meta property="og:locale" content="ru_RU">
-  {{- with resources.Get "media/authors/me.png" }}
-  <meta property="og:image" content="{{ .Permalink }}">
-  <meta name="twitter:image" content="{{ .Permalink }}">
-  {{- end }}
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Pedro Cusinato — Математика | Université de Brasília">
-  <meta name="twitter:description" content="Педро Кузинато — аспирант по математике в Университете Бразилиа. Его исследования посвящены проконечным группам, про-p-группам и p-адическим аналитическим группам.">
-  <meta property="og:url" content="{{ .Permalink }}">
-  <link rel="canonical" href="{{ .Permalink }}">
-  <link rel="alternate" hreflang="en" href="{{ "/" | absURL }}">
-  <link rel="alternate" hreflang="pt-BR" href="{{ "/pt/" | absURL }}">
-  <link rel="alternate" hreflang="es" href="{{ "/es/" | absURL }}">
-  <link rel="alternate" hreflang="fr" href="{{ "/fr/" | absURL }}">
-  <link rel="alternate" hreflang="de" href="{{ "/de/" | absURL }}">
-  <link rel="alternate" hreflang="it" href="{{ "/it/" | absURL }}">
-  <link rel="alternate" hreflang="ru" href="{{ "/ru/" | absURL }}">
-  <link rel="alternate" hreflang="ja" href="{{ "/ja/" | absURL }}">
-  <link rel="alternate" hreflang="zh-CN" href="{{ "/zh/" | absURL }}">
-  <link rel="alternate" hreflang="x-default" href="{{ "/" | absURL }}">
-  <title>Pedro Cusinato — Математика | Université de Brasília</title>
-  {{- $profileUrl := .Permalink -}}
-  {{- $person := dict "@type" "Person" "@id" (printf "%s#person" $profileUrl) "name" "Pedro Cusinato" "givenName" "Pedro" "familyName" "Cusinato" "url" $profileUrl "description" "Педро Кузинато — аспирант по математике в Университете Бразилиа. Его исследования посвящены проконечным группам, про-p-группам и p-адическим аналитическим группам." "jobTitle" "Аспирант по математике" "affiliation" (dict "@type" "CollegeOrUniversity" "name" "Universidade de Brasília" "url" "https://www.unb.br/") "knowsAbout" (slice "Проконечные группы" "Про-p-группы" "Комбинаторная теория групп" "p-адические аналитические группы") "sameAs" (slice "https://github.com/cusinato-math" "https://linkedin.com/in/pedro-cusinato" "https://lattes.cnpq.br/8931300517166648") -}}
-  {{- with resources.Get "media/authors/me.png" -}}
-    {{- $person = merge $person (dict "image" .Permalink) -}}
-  {{- end -}}
-  {{- $schema := dict "@context" "https://schema.org" "@type" "ПрофильePage" "@id" (printf "%s#profile" $profileUrl) "url" $profileUrl "name" "Pedro Cusinato — Математика | Université de Brasília" "mainEntity" $person -}}
-  <script type="application/ld+json">{{ $schema | jsonify | safeJS }}</script>
+  {{ partial "editorial/metadata.html" (dict "page" . "profile" $profile) }}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -62,7 +30,7 @@
     };
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-  <script defer src="{{ "/js/editorial.js" | relURL }}?v=4"></script>
+  <script defer src="{{ "/js/editorial.js" | relURL }}?v=5"></script>
 <style>
 .site-header .navigation-row {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px}
 .site-header .site-nav {flex:1 1 auto;min-width:0;max-width:100%;gap:clamp(10px,2vw,30px)}
@@ -95,12 +63,12 @@
     <div class="header-inner container">
       <div class="masthead">
         <a class="brand" href="#top" aria-label="Pedro Cusinato, наверх">P. CUSINATO<span class="brand-dot">.</span></a>
-        <span class="masthead-caption">МАТЕМАТИКА / BRASÍLIA</span>
+        <span class="masthead-caption">МАТЕМАТИКА / БРАЗИЛИА</span>
       </div>
       <div class="header-rule" aria-hidden="true"></div>
       <div class="navigation-row">
         <nav class="site-nav" aria-label="Основная навигация">
-          <a href="#bio" data-section-link class="is-active"><span class="nav-number">01 /</span> BIO</a>
+          <a href="#bio" data-section-link class="is-active"><span class="nav-number">01 /</span> БИОГРАФИЯ</a>
           <a href="#papers" data-section-link><span class="nav-number">02 /</span> СТАТЬИ</a>
           <a href="#talks" data-section-link><span class="nav-number">03 /</span> ДОКЛАДЫ</a>
           <a href="#experience" data-section-link><span class="nav-number">04 /</span> ОПЫТ</a>
@@ -136,7 +104,7 @@
           <div class="bio-divider"></div>
           <div class="bio-copy">{{ $profile.bio | markdownify }}</div>
           <div class="interest-panel">
-            <h2 class="minor-heading">ТЕМАS DE ИССЛЕДОВАНИЯ</h2>
+            <h2 class="minor-heading">НАУЧНЫЕ ИНТЕРЕСЫ</h2>
             <ul class="interest-list">
               {{- range $profile.interests -}}
               <li>{{ . }}</li>
