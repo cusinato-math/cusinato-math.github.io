@@ -1,0 +1,94 @@
+schema: hugoblox/author/v1
+slug: me
+is_owner: true
+name:
+  display: MSc. Pedro Cusinato
+  given: Pedro
+  family: Cusinato
+  alternate: ''  # Example: 王伟
+  pronunciation: ''  # Example: Wáng Wěi
+  pronouns: ''
+postnominals:
+  - M.Sc
+  - MIEEE
+status:
+  icon: ""
+role: 数学博士研究生
+bio: |
+  我在巴西利亚大学攻读数学博士学位，导师为[Pavel Zalesskii](https://mat.unb.br/~pz/index.html)。我于2023年和2026年分别在该校获得数学学士和硕士学位，硕士导师为[Theo Zapata](https://mat.unb.br/zapata/)。我的研究领域是群论，主要关注预有限群，尤其是预有限群与 pro-p 群的组合理论，以及 p 进解析群。
+
+affiliations:
+  - name: Universidade de Brasília
+    url: https://mat.unb.br/index.php
+
+links:
+  - icon: at-symbol
+    url: mailto:cusinato.pedro@gmail.com
+    label: 电子邮件
+  - icon: brands/github
+    url: https://github.com/cusinato-math
+  - icon: brands/linkedin
+    url: https://linkedin.com/in/pedro-cusinato
+  - icon: academicons/lattes
+    label: Lattes
+    url: https://lattes.cnpq.br/8931300517166648
+
+interests:
+  - 预有限群
+  - 组合群论
+  - p 进解析群
+  - 剩余有限群
+
+education:
+  - degree: 数学博士（在读）
+    institution: Universidade de Brasília
+    start: 2026
+    summary: '导师： [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
+  - degree: 数学硕士
+    institution: Universidade de Brasília
+    start: 2024
+    end: 2026
+    summary: '硕士论文： *Grupos analíticos p-ádicos de dimensões pequenas*. 导师： [Theo Zapata](https://mat.unb.br/zapata/).'
+    button:
+      text: 下载硕士论文（葡萄牙语）
+      url: /resume.pdf
+      icon: hero/arrow-down-tray
+  - degree: 数学学士
+    institution: Universidade de Brasília
+    start: 2021
+    end: 2023
+
+experience:
+  - role: 本科课程助教与辅导员
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      担任代数学、数论和微积分等本科课程的助教与辅导员。
+  - role: 本科无障碍学习辅导员
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      为具有神经多样性的本科生提供无障碍学习支持和辅导。
+
+languages:
+  - name: 葡萄牙语
+    level: 5
+    label: 母语
+  - name: 英语
+    level: 5
+    label: 流利
+  - name: 西班牙语
+    level: 2
+    label: 基础
+  - name: 法语
+    level: 1
+    label: 初级
+
+awards:
+  - title: 优秀学生荣誉
+    awarder: Instituto de Ciências Exatas
+    date: "2024-03-01"
+    summary: 获评2023年下半年数学本科毕业班最优秀学生。
+    icon: hero/trophy

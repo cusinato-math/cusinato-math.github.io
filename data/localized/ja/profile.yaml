@@ -1,0 +1,94 @@
+schema: hugoblox/author/v1
+slug: me
+is_owner: true
+name:
+  display: MSc. Pedro Cusinato
+  given: Pedro
+  family: Cusinato
+  alternate: ''  # Example: 王伟
+  pronunciation: ''  # Example: Wáng Wěi
+  pronouns: ''
+postnominals:
+  - M.Sc
+  - MIEEE
+status:
+  icon: ""
+role: 数学専攻博士課程学生
+bio: |
+  ブラジリア大学で[Pavel Zalesskii](https://mat.unb.br/~pz/index.html)教授の指導のもと、数学の博士課程に在籍しています。同大学で数学の学士号（2023年）と修士号（2026年）を取得しました。修士課程の指導教員は[Theo Zapata](https://mat.unb.br/zapata/)教授です。専門は群論で、特に射有限群とpro-p群の組合せ群論、およびp進解析群に関心があります。
+
+affiliations:
+  - name: Universidade de Brasília
+    url: https://mat.unb.br/index.php
+
+links:
+  - icon: at-symbol
+    url: mailto:cusinato.pedro@gmail.com
+    label: メール
+  - icon: brands/github
+    url: https://github.com/cusinato-math
+  - icon: brands/linkedin
+    url: https://linkedin.com/in/pedro-cusinato
+  - icon: academicons/lattes
+    label: Lattes
+    url: https://lattes.cnpq.br/8931300517166648
+
+interests:
+  - 射有限群
+  - 組合せ群論
+  - p進解析群
+  - 残留有限群
+
+education:
+  - degree: 数学博士課程（在学中）
+    institution: Universidade de Brasília
+    start: 2026
+    summary: '指導教員： [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
+  - degree: 数学修士
+    institution: Universidade de Brasília
+    start: 2024
+    end: 2026
+    summary: '修士論文： *Grupos analíticos p-ádicos de dimensões pequenas*. 指導教員： [Theo Zapata](https://mat.unb.br/zapata/).'
+    button:
+      text: 修士論文をダウンロード（ポルトガル語）
+      url: /resume.pdf
+      icon: hero/arrow-down-tray
+  - degree: 数学学士
+    institution: Universidade de Brasília
+    start: 2021
+    end: 2023
+
+experience:
+  - role: 学部授業のティーチングアシスタント・チューター
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      代数学、整数論、微積分学の学部授業でティーチングアシスタントおよびチューターを務めました。
+  - role: 学部生向けアクセシビリティ支援チューター
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      神経多様性のある学部生に学習支援とアクセシビリティ支援を行いました。
+
+languages:
+  - name: ポルトガル語
+    level: 5
+    label: 母語
+  - name: 英語
+    level: 5
+    label: 流暢
+  - name: スペイン語
+    level: 2
+    label: 基礎
+  - name: フランス語
+    level: 1
+    label: 初級
+
+awards:
+  - title: 優秀学生表彰
+    awarder: Instituto de Ciências Exatas
+    date: "2024-03-01"
+    summary: 2023年度後期の数学学士課程の最優秀学生として表彰されました。
+    icon: hero/trophy

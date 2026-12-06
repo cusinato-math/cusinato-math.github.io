@@ -31,3 +31,13 @@ ru:
   languageCode: ru
   languageName: Русский
   weight: 7
+
+ja:
+  languageCode: ja-JP
+  languageName: 日本語
+  weight: 8
+
+zh:
+  languageCode: zh-CN
+  languageName: 简体中文
+  weight: 9

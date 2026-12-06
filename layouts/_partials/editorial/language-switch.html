@@ -1,11 +1,11 @@
 {{- $lang := .Language.Lang -}}
-{{- $labels := dict "en" "More" "pt" "Outros" "es" "Otros" "fr" "Autres" "de" "Weitere" "it" "Altre" "ru" "Другие" -}}
+{{- $labels := dict "en" "More" "pt" "Outros" "es" "Otros" "fr" "Autres" "de" "Weitere" "it" "Altre" "ru" "Другие" "ja" "その他" "zh" "其他" -}}
 <div class="language-switch" aria-label="{{ index $labels $lang }}">
 {{- range slice "en" "pt" "es" -}}
 <a href="{{ if eq . "en" }}/{{ else }}/{{ . }}/{{ end }}" lang="{{ . }}"{{ if eq . $lang }} aria-current="page"{{ end }}>{{ upper . }}</a>
 {{- end -}}
 <details class="language-more"><summary{{ if not (in (slice "en" "pt" "es") $lang) }} class="active-language"{{ end }}>{{ index $labels $lang }} ▾</summary><div class="language-options">
-{{- range slice (dict "code" "fr" "name" "Français") (dict "code" "de" "name" "Deutsch") (dict "code" "it" "name" "Italiano") (dict "code" "ru" "name" "Русский") -}}
+{{- range slice (dict "code" "fr" "name" "Français") (dict "code" "de" "name" "Deutsch") (dict "code" "it" "name" "Italiano") (dict "code" "ru" "name" "Русский") (dict "code" "ja" "name" "日本語") (dict "code" "zh" "name" "简体中文") -}}
 <a href="/{{ .code }}/" lang="{{ .code }}"{{ if eq .code $lang }} aria-current="page"{{ end }}>{{ .name }}</a>
 {{- end -}}
 </div></details></div>

@@ -1,0 +1,318 @@
+{{- $profile := site.Data.localized.zh.profile -}}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f8f7f4">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  {{- with site.Params.hugoblox.verification.google }}
+  <meta name="google-site-verification" content="{{ . }}">
+  {{- end }}
+  <meta name="description" content="Pedro Cusinato 是巴西利亚大学数学博士研究生，研究方向为预有限群、pro-p 群和 p 进解析群。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pedro Cusinato — 数学">
+  <meta property="og:description" content="Pedro Cusinato 是巴西利亚大学数学博士研究生，研究方向为预有限群、pro-p 群和 p 进解析群。">
+  <meta property="og:site_name" content="Pedro Cusinato">
+  <meta property="og:locale" content="zh_CN">
+  {{- with resources.Get "media/authors/me.png" }}
+  <meta property="og:image" content="{{ .Permalink }}">
+  <meta name="twitter:image" content="{{ .Permalink }}">
+  {{- end }}
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Pedro Cusinato — 数学 | 巴西利亚大学">
+  <meta name="twitter:description" content="Pedro Cusinato 是巴西利亚大学数学博士研究生，研究方向为预有限群、pro-p 群和 p 进解析群。">
+  <meta property="og:url" content="{{ .Permalink }}">
+  <link rel="canonical" href="{{ .Permalink }}">
+  <link rel="alternate" hreflang="en" href="{{ "/" | absURL }}">
+  <link rel="alternate" hreflang="pt-BR" href="{{ "/pt/" | absURL }}">
+  <link rel="alternate" hreflang="es" href="{{ "/es/" | absURL }}">
+  <link rel="alternate" hreflang="fr" href="{{ "/fr/" | absURL }}">
+  <link rel="alternate" hreflang="de" href="{{ "/de/" | absURL }}">
+  <link rel="alternate" hreflang="it" href="{{ "/it/" | absURL }}">
+  <link rel="alternate" hreflang="ru" href="{{ "/ru/" | absURL }}">
+  <link rel="alternate" hreflang="ja" href="{{ "/ja/" | absURL }}">
+  <link rel="alternate" hreflang="zh-CN" href="{{ "/zh/" | absURL }}">
+  <link rel="alternate" hreflang="x-default" href="{{ "/" | absURL }}">
+  <title>Pedro Cusinato — 数学 | 巴西利亚大学</title>
+  {{- $profileUrl := .Permalink -}}
+  {{- $person := dict "@type" "Person" "@id" (printf "%s#person" $profileUrl) "name" "Pedro Cusinato" "givenName" "Pedro" "familyName" "Cusinato" "url" $profileUrl "description" "Pedro Cusinato 是巴西利亚大学数学博士研究生，研究方向为预有限群、pro-p 群和 p 进解析群。" "jobTitle" "数学博士研究生" "affiliation" (dict "@type" "CollegeOrUniversity" "name" "Universidade de Brasília" "url" "https://www.unb.br/") "knowsAbout" (slice "预有限群" "pro-p 群" "组合群论" "p 进解析群") "sameAs" (slice "https://github.com/cusinato-math" "https://linkedin.com/in/pedro-cusinato" "https://lattes.cnpq.br/8931300517166648") -}}
+  {{- with resources.Get "media/authors/me.png" -}}
+    {{- $person = merge $person (dict "image" .Permalink) -}}
+  {{- end -}}
+  {{- $schema := dict "@context" "https://schema.org" "@type" "ProfilePage" "@id" (printf "%s#profile" $profileUrl) "url" $profileUrl "name" "Pedro Cusinato — 数学 | 巴西利亚大学" "mainEntity" $person -}}
+  <script type="application/ld+json">{{ $schema | jsonify | safeJS }}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ "/css/editorial.css" | relURL }}?v=4">
+  <script>
+    (function () {
+      var choice;
+      try { choice = localStorage.getItem('pc-theme'); } catch (e) {}
+      var preferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', choice === 'dark' || choice === 'light' ? choice : preferred);
+    })();
+  </script>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], processEscapes: true },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="{{ "/js/editorial.js" | relURL }}?v=4"></script>
+<style>
+.site-header .navigation-row {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px}
+.site-header .site-nav {flex:1 1 auto;min-width:0;max-width:100%;gap:clamp(10px,2vw,30px)}
+.site-header .header-controls {display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-end;gap:14px;flex:0 0 auto;margin-left:auto;white-space:nowrap}
+.site-header .language-switch {display:inline-flex!important;flex-direction:row!important;align-items:center;gap:0;border:1px solid var(--rule);font:500 11px/1 var(--mono,monospace);white-space:nowrap}
+.site-header .language-switch a {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:29px;height:26px;padding:0 6px;color:var(--muted);text-decoration:none}
+.site-header .language-switch a+a {border-left:1px solid var(--rule)}
+.site-header .language-switch a[aria-current="page"] {color:var(--accent);font-weight:700;background:var(--surface)}
+.site-header .language-switch a:hover {color:var(--accent)}
+.site-header .theme-toggle {flex:0 0 auto;white-space:nowrap;margin:0}
+@media(max-width:620px){.site-header .navigation-row{gap:8px}.site-header .site-nav{flex-basis:100%}.site-header .header-controls{gap:10px}}
+@media print{.site-header .header-controls{display:none!important}}
+</style>
+<style>.site-header .language-more{position:relative;border-left:1px solid var(--rule)}.site-header .language-more summary{cursor:pointer;list-style:none;padding:0 8px;height:26px;display:flex;align-items:center;color:var(--muted)}.site-header .language-more summary::-webkit-details-marker{display:none}.site-header .language-more summary.active-language{color:var(--accent);font-weight:700}.site-header .language-options{position:absolute;right:0;top:100%;z-index:1000;min-width:125px;background:var(--bg);border:1px solid var(--rule);padding:4px}.site-header .language-options a{display:flex;width:100%;justify-content:flex-start;height:30px;border:0!important;padding:0 8px}.site-header .language-options a:hover{background:var(--surface)}</style>
+<style>
+.site-header .header-inner,.site-header .navigation-row,.site-header .header-controls,.site-header .language-switch {overflow:visible!important}
+.site-header .navigation-row {flex-wrap:wrap!important}
+.site-header .header-controls {flex-shrink:0!important;max-width:100%;margin-left:auto}
+.site-header .language-switch {flex:none!important;width:max-content!important}
+.site-header .language-more {display:block!important;flex:none!important;visibility:visible!important}
+.site-header .language-more summary {display:flex!important;visibility:visible!important;white-space:nowrap;min-width:max-content}
+.site-header .language-more:not([open]) .language-options {display:none!important}
+.site-header .language-more[open] .language-options {display:block!important}
+@media(max-width:900px){.site-header .site-nav{flex-basis:100%!important}.site-header .header-controls{margin-left:auto}}
+</style>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">跳转至正文</a>
+  <header class="site-header">
+    <div class="header-inner container">
+      <div class="masthead">
+        <a class="brand" href="#top" aria-label="Pedro Cusinato, 返回顶部">P. CUSINATO<span class="brand-dot">.</span></a>
+        <span class="masthead-caption">数学 / 巴西利亚</span>
+      </div>
+      <div class="header-rule" aria-hidden="true"></div>
+      <div class="navigation-row">
+        <nav class="site-nav" aria-label="主导航">
+          <a href="#bio" data-section-link class="is-active"><span class="nav-number">01 /</span> 简介</a>
+          <a href="#papers" data-section-link><span class="nav-number">02 /</span> 论文</a>
+          <a href="#talks" data-section-link><span class="nav-number">03 /</span> 报告</a>
+          <a href="#experience" data-section-link><span class="nav-number">04 /</span> 经历</a>
+          <a href="#photos" data-section-link><span class="nav-number">05 /</span> 照片</a>
+        </nav>
+        <div class="header-controls">{{ partial "editorial/language-switch.html" . }}
+        <button type="button" class="theme-toggle" aria-label="切换配色主题" aria-pressed="false">
+          <span class="theme-symbol" aria-hidden="true">◐</span><span class="theme-label">主题</span>
+        </button></div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <section id="bio" class="section bio-section" aria-labelledby="bio-title">
+      <div class="section-header bio-section-header">
+        <span class="section-index">01 / 个人简介</span>
+        <span class="section-aside">简介与研究</span>
+      </div>
+      <div class="bio-grid">
+        <div class="portrait-column">
+          {{- with resources.Get "media/authors/me.png" -}}
+            <img class="portrait" src="{{ .RelPermalink }}" alt="Pedro Cusinato 的肖像" width="{{ .Width }}" height="{{ .Height }}" fetchpriority="high">
+          {{- else -}}
+            <div class="portrait portrait-placeholder" role="img" aria-label="暂无肖像">PC.</div>
+          {{- end -}}
+          <span class="photo-caption">PEDRO CUSINATO / UNB</span>
+        </div>
+        <div class="bio-information">
+          <p class="eyebrow">数学 · 巴西利亚大学</p>
+          <h1 id="bio-title">{{ $profile.name.given }} {{ $profile.name.family }}<span class="red-period">.</span></h1>
+          <p class="role">{{ $profile.role }}</p>
+          <div class="bio-divider"></div>
+          <div class="bio-copy">{{ $profile.bio | markdownify }}</div>
+          <div class="interest-panel">
+            <h2 class="minor-heading">研究方向</h2>
+            <ul class="interest-list">
+              {{- range $profile.interests -}}
+              <li>{{ . }}</li>
+              {{- end -}}
+            </ul>
+          </div>
+          <div class="profile-links" aria-label="学术链接与联系方式">
+            {{- range $profile.links -}}
+              {{- $label := .label -}}
+              {{- if not $label -}}
+                {{- if in .url "github.com" -}}{{- $label = "GitHub" -}}
+                {{- else if in .url "linkedin.com" -}}{{- $label = "LinkedIn" -}}
+                {{- else if in .url "lattes.cnpq.br" -}}{{- $label = "Lattes" -}}
+                {{- else -}}{{- $label = "个人主页" -}}{{- end -}}
+              {{- end -}}
+              <a href="{{ .url }}"{{ if not (hasPrefix .url "mailto:") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $label }}<span aria-hidden="true"> ↗</span></a>
+            {{- end -}}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="papers" class="section listing-section" aria-labelledby="papers-title">
+      <div class="section-header">
+        <h2 id="papers-title"><span class="section-index">02 /</span> 论文</h2>
+        <span class="section-aside">研究成果</span>
+      </div>
+      <div class="section-rule" aria-hidden="true"></div>
+      {{- $papers := where (index site.Sites 0).RegularPages "Section" "publications" -}}
+      {{- with $papers -}}
+      <ol class="entry-list paper-list">
+        {{- range $index, $paper := .ByDate.Reverse -}}
+        <li class="entry">
+          <span class="entry-index">{{ printf "%02d" (add $index 1) }}</span>
+          <div class="entry-content">
+            <h3 class="entry-title">{{ $paper.Title }}</h3>
+            <p class="entry-meta">
+              {{- range $index, $author := $paper.Params.authors -}}{{ if $index }}, {{ end }}{{ if eq $author "me" }}Pedro Cusinato{{ else }}{{ $author }}{{ end }}{{- end -}}
+              <span class="meta-separator">·</span> {{ $paper.Date.Format "2006" }}
+              {{- with $paper.Params.publication_short }}<span class="meta-separator">·</span> {{ . }}{{ else }}{{ with $paper.Params.publication }}<span class="meta-separator">·</span> {{ . | plainify }}{{ end }}{{ end -}}
+            </p>
+          </div>
+          <div class="entry-links">
+            {{- with $paper.Params.hugoblox.ids.arxiv -}}
+            <a href="https://arxiv.org/abs/{{ . }}" target="_blank" rel="noopener noreferrer">arXiv <span aria-hidden="true">↗</span></a>
+            <a href="https://arxiv.org/pdf/{{ . }}" target="_blank" rel="noopener noreferrer">PDF <span aria-hidden="true">↗</span></a>
+            {{- else -}}
+              {{- range $paper.Params.links -}}
+                {{- if and .url (or (eq .type "pdf") (eq .type "preprint")) -}}
+                <a href="{{ .url }}" target="_blank" rel="noopener noreferrer">{{ .type | upper }} <span aria-hidden="true">↗</span></a>
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          </div>
+        </li>
+        {{- end -}}
+      </ol>
+      {{- else -}}
+      <p class="empty-state">研究成果将在此展示。</p>
+      {{- end -}}
+    </section>
+
+    <section id="talks" class="section listing-section" aria-labelledby="talks-title">
+      <div class="section-header">
+        <h2 id="talks-title"><span class="section-index">03 /</span> 报告</h2>
+        <span class="section-aside">研讨会与学术会议</span>
+      </div>
+      <div class="section-rule" aria-hidden="true"></div>
+      <ol class="entry-list talk-list">
+        {{- range $index, $talk := site.Data.localized.zh.talks -}}
+        <li class="entry">
+          <span class="entry-index">{{ printf "%02d" (add $index 1) }}</span>
+          <div class="entry-content">
+            <h3 class="entry-title">{{ $talk.title }}</h3>
+            <p class="entry-meta">{{ $talk.event }} <span class="meta-separator">·</span> {{ $talk.date }}{{ with $talk.time }}, {{ . }}{{ end }}</p>
+            <p class="entry-detail">{{ $talk.format }} <span class="meta-separator">/</span> {{ $talk.language }}</p>
+          </div>
+          <div class="entry-links">
+            {{- with $talk.announcement -}}
+            <a href="{{ . }}" target="_blank" rel="noopener noreferrer">会议通知 <span aria-hidden="true">↗</span></a>
+            {{- end -}}
+            {{- with $talk.abstract -}}
+              {{- if fileExists (printf "static%s" .) -}}
+              <a href="{{ . | relURL }}" target="_blank" rel="noopener noreferrer">{{ $talk.abstract_label | default "摘要" }} <span aria-hidden="true">↗</span></a>
+              {{- end -}}
+            {{- end -}}
+            {{- with $talk.poster -}}
+              {{- if fileExists (printf "static%s" .) -}}
+              <a href="{{ . | relURL }}" target="_blank" rel="noopener noreferrer">海报 PDF <span aria-hidden="true">↗</span></a>
+              {{- end -}}
+            {{- end -}}
+          </div>
+        </li>
+        {{- end -}}
+      </ol>
+    </section>
+
+    <section id="experience" class="section experience-section" aria-labelledby="experience-title">
+      <div class="section-header">
+        <h2 id="experience-title"><span class="section-index">04 /</span> 经历</h2>
+        <span class="section-aside">学术经历</span>
+      </div>
+      <div class="section-rule" aria-hidden="true"></div>
+      <div class="experience-group">
+        <h3 class="experience-category">教育背景</h3>
+        <div class="experience-items">
+          {{- range $profile.education -}}
+          <div class="experience-item">
+            <div class="experience-item-head">
+              <h4>{{ .degree }}</h4>
+              <span class="experience-years">{{ .start }}{{ with .end }} — {{ . }}{{ else }} — 至今{{ end }}</span>
+            </div>
+            <p class="experience-institution">{{ .institution }}</p>
+            {{- with .summary -}}<div class="experience-summary">{{ . | markdownify }}</div>{{- end -}}
+          </div>
+          {{- end -}}
+        </div>
+      </div>
+      <div class="experience-group">
+        <h3 class="experience-category">研究</h3>
+        <div class="experience-items">
+          <div class="experience-item">
+            <div class="experience-item-head">
+              <h4>群论</h4>
+              <span class="experience-years">当前研究</span>
+            </div>
+            <p class="experience-institution">Universidade de Brasília</p>
+            <p class="experience-summary">{{ delimit $profile.interests " · " }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="experience-group">
+        <h3 class="experience-category">教学经历</h3>
+        <div class="experience-items">
+          {{- range $profile.experience -}}
+          <div class="experience-item">
+            <div class="experience-item-head">
+              <h4>{{ .role }}</h4>
+              <span class="experience-years">{{ .start }}{{ with .end }} — {{ . }}{{ else }} — 至今{{ end }}</span>
+            </div>
+            <p class="experience-institution">{{ .org }}</p>
+            {{- with .summary -}}<div class="experience-summary">{{ . | markdownify }}</div>{{- end -}}
+          </div>
+          {{- end -}}
+        </div>
+      </div>
+    </section>
+
+    <section id="photos" class="section photos-section" aria-labelledby="photos-title">
+      <div class="section-header">
+        <h2 id="photos-title"><span class="section-index">05 /</span> 照片</h2>
+        <span class="section-aside">学术活动纪实</span>
+      </div>
+      <div class="section-rule" aria-hidden="true"></div>
+      <div class="photos-grid">
+        {{- range $index, $photo := site.Data.localized.zh.photos -}}
+        <figure class="photo-item">
+          <a class="photo-link" href="{{ $photo.src | relURL }}" target="_blank" rel="noopener noreferrer" aria-label="查看照片： {{ $photo.caption }}">
+            <img src="{{ $photo.src | relURL }}" alt="{{ $photo.alt }}" loading="lazy" decoding="async">
+          </a>
+          <figcaption class="photo-caption-line">
+            <span class="photo-caption-index">{{ printf "%02d" (add $index 1) }}</span>
+            <p class="photo-caption-text">{{ $photo.caption }}</p>
+          </figcaption>
+        </figure>
+        {{- end -}}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <span>© {{ now.Year }} PEDRO CUSINATO</span>
+      <span>巴西利亚大学 / 数学</span>
+      <a href="#top">返回顶部 ↑</a>
+    </div>
+  </footer>
+</body>
+</html>
