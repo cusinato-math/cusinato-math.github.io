@@ -72,8 +72,10 @@
           <a href="#papers" data-section-link><span class="nav-number">02 /</span> ARTIGOS</a>
           <a href="#talks" data-section-link><span class="nav-number">03 /</span> PALESTRAS</a>
           <a href="#experience" data-section-link><span class="nav-number">04 /</span> EXPERIÊNCIA</a>
+          {{ if false }}
           <a href="#game" data-section-link><span class="nav-number">05 /</span> JOGO</a>
-          <a href="#photos" data-section-link><span class="nav-number">06 /</span> FOTOS</a>
+          {{ end }}
+          <a href="#photos" data-section-link><span class="nav-number">05 /</span> FOTOS</a>
         </nav>
         <div class="header-controls">{{ partial "editorial/language-switch.html" . }}
         <button type="button" class="theme-toggle" aria-label="Alternar tema de cores" aria-pressed="false">
@@ -254,6 +256,7 @@
       </div>
     </section>
 
+    {{ if false }}
     <section id="game" class="section listing-section" aria-labelledby="game-title">
       <div class="section-header"><h2 id="game-title"><span class="section-index">05 /</span> Is this group...</h2><span class="section-aside">TEORIA DE GRUPOS / JOGO</span></div>
       <div class="section-rule" aria-hidden="true"></div>
@@ -550,9 +553,10 @@
       </script>
     </section>
 
+    {{ end }}
     <section id="photos" class="section photos-section" aria-labelledby="photos-title">
       <div class="section-header">
-        <h2 id="photos-title"><span class="section-index">06 /</span> Fotos</h2>
+        <h2 id="photos-title"><span class="section-index">05 /</span> Fotos</h2>
         <span class="section-aside">VIDA ACADÊMICA</span>
       </div>
       <div class="section-rule" aria-hidden="true"></div>
