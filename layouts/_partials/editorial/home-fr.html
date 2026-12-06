@@ -75,6 +75,17 @@
 @media print{.site-header .header-controls{display:none!important}}
 </style>
 <style>.site-header .language-more{position:relative;border-left:1px solid var(--rule)}.site-header .language-more summary{cursor:pointer;list-style:none;padding:0 8px;height:26px;display:flex;align-items:center;color:var(--muted)}.site-header .language-more summary::-webkit-details-marker{display:none}.site-header .language-more summary.active-language{color:var(--accent);font-weight:700}.site-header .language-options{position:absolute;right:0;top:100%;z-index:1000;min-width:125px;background:var(--bg);border:1px solid var(--rule);padding:4px}.site-header .language-options a{display:flex;width:100%;justify-content:flex-start;height:30px;border:0!important;padding:0 8px}.site-header .language-options a:hover{background:var(--surface)}</style>
+<style>
+.site-header .header-inner,.site-header .navigation-row,.site-header .header-controls,.site-header .language-switch {overflow:visible!important}
+.site-header .navigation-row {flex-wrap:wrap!important}
+.site-header .header-controls {flex-shrink:0!important;max-width:100%;margin-left:auto}
+.site-header .language-switch {flex:none!important;width:max-content!important}
+.site-header .language-more {display:block!important;flex:none!important;visibility:visible!important}
+.site-header .language-more summary {display:flex!important;visibility:visible!important;white-space:nowrap;min-width:max-content}
+.site-header .language-more:not([open]) .language-options {display:none!important}
+.site-header .language-more[open] .language-options {display:block!important}
+@media(max-width:900px){.site-header .site-nav{flex-basis:100%!important}.site-header .header-controls{margin-left:auto}}
+</style>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -93,7 +104,7 @@
           <a href="#experience" data-section-link><span class="nav-number">04 /</span> PARCOURS</a>
           <a href="#photos" data-section-link><span class="nav-number">05 /</span> PHOTOS</a>
         </nav>
-        <div class="header-controls"><div class="language-switch" aria-label="Autres"><a href="/" lang="en">EN</a><a href="/pt/" lang="pt-BR">PT</a><a href="/es/" lang="es">ES</a><details class="language-more"><summary class="active-language">Autres ▾</summary><div class="language-options"><a href="/fr/" lang="fr" aria-current="page">Français</a><a href="/de/" lang="de">Deutsch</a><a href="/it/" lang="it">Italiano</a><a href="/ru/" lang="ru">Русский</a></div></details></div>
+        <div class="header-controls">{{ partial "editorial/language-switch.html" . }}
         <button type="button" class="theme-toggle" aria-label="Changer le thème" aria-pressed="false">
           <span class="theme-symbol" aria-hidden="true">◐</span><span class="theme-label">THÈME</span>
         </button></div>
