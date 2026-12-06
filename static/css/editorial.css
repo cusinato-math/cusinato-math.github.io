@@ -298,3 +298,10 @@ img { display: block; max-width: 100%; }
   a { text-decoration: underline; }
   .portrait { max-width: 160px; }
 }
+
+.header-controls { display:flex; align-items:center; gap:16px; flex-shrink:0; }
+.language-switch { display:flex; align-items:center; gap:5px; font-family:'IBM Plex Mono',monospace; font-size:12px; white-space:nowrap; }
+.language-switch a { color:inherit; text-decoration:none; }
+.language-switch a[aria-current="page"], .language-switch a:hover { color:var(--accent); }
+@media(max-width:620px){ .navigation-row { flex-wrap:wrap; } .site-nav { max-width:100%; } .header-controls { margin-left:auto; gap:12px; } .language-switch { font-size:10px; } }
+@media print { .language-switch { display:none; } }

@@ -9,7 +9,7 @@
     if (!button) return;
     const dark = root.getAttribute('data-theme') === 'dark';
     button.setAttribute('aria-pressed', String(dark));
-    button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    button.setAttribute('aria-label', root.lang.startsWith('pt') ? (dark ? 'Alternar para tema claro' : 'Alternar para tema escuro') : (dark ? 'Switch to light theme' : 'Switch to dark theme'));
   }
 
   if (button) {
