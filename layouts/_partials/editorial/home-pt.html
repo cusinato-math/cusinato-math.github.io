@@ -285,31 +285,258 @@
       </div>
       <script>
       (function(){
-        const bank=[];
-        const add=(p,c,n)=>bank.push({p,c,n});
-        const br=(s)=>String.raw`\langle ${s}\rangle`;
-        for(const n of [2,3,4,5,7,8,9,11,12,15,17,19]){
-          add(br('a\\mid a^{'+n+'}=1'),1,'C_{'+n+'}');
-          add(br('a,b\\mid a^{'+n+'}=b^2=1,\\ bab^{-1}=a^{-1}'),1,'D_{'+2*n+'}');
-          add(br('a,b\\mid a^{'+n+'}=b^2=1'),2,'C_{'+n+'}*C_2');
-          add(br('a\\mid a^{'+n+'}=a^{'+(n+1)+'}=1'),0,'1');
-          add(br('a,b\\mid a^{'+n+'}=1,\\ [a,b]=1'),2,'C_{'+n+'}\\times\\mathbb Z');
-          add(br('a,b\\mid a^{'+n+'}=b^{'+n+'}=[a,b]=1'),1,'C_{'+n+'}\\times C_{'+n+'}');
-          add(br('a,b\\mid a^{'+n+'}=b^{'+(n+1)+'}=1,\\ a=b'),0,'1');
-        }
-        for(const [m,n] of [[1,2],[1,3],[2,3],[2,5],[3,4],[2,2],[3,3],[1,-1]])
-          add(br('a,b\\mid b^{-1}a^{'+m+'}b=a^{'+n+'}'),2,'\\mathrm{BS}('+m+','+n+')');
-        for(const [n,name,c] of [[3,'S_3',1],[4,'S_4',1],[5,'A_5',1],[6,'\\mathbb Z^2\\rtimes C_6',2]]){
-          add(br('a,b\\mid a^2=b^3=(ab)^{'+n+'}=1'),c,name);
-        }
-        add(br('a,b\\mid a^4=1,\\ a^2=b^2,\\ b^{-1}ab=a^{-1}'),1,'Q_8');
-        add(br('a,b\\mid a^4=1,\\ a^2=b^3'),2,'\\mathrm{SL}_2(\\mathbb Z)');
-        add(br('a,b\\mid a^2=b^3,\\ a^3=b^2'),1,'C_5');
-        add(br('a,b\\mid a^3=b^3=1,\\ b^{-1}ab=a^2'),1,'C_3');
-        add(br('a,b\\mid a^5=b^5=1,\\ b^{-1}ab=a^2'),1,'C_5');
-        add(br('a,b,c\\mid b^{-1}ab=a^2,\\ c^{-1}bc=b^2,\\ a^{-1}ca=c^2'),0,'1');
-        add(br('a,b,c,d\\mid b^{-1}ab=a^2,\\ c^{-1}bc=b^2,\\ d^{-1}cd=c^2,\\ a^{-1}da=d^2'),2,'\\text{Higman group}');
-        add(br('a,b\\mid [a,b]=1'),2,'\\mathbb Z^2');
+        const bank=[
+  {
+    "p": "\\langle a\\mid a^2=a^3=1\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3=1,\\ a=b\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a,b\\mid a=[a,b],\\ b=1\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a,b\\mid a^3=b^2=1,\\ b^{-1}ab=a^2,\\ [a,b]=1\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^2=1,\\ b^{-1}ab=a^2,\\ a^{-1}ba=b^2\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a,b,c\\mid b^{-1}ab=a^2,\\ c^{-1}bc=b^2,\\ a^{-1}ca=c^2\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a,b\\mid a^5=b^7=1,\\ a^2=b^3\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a,b\\mid a^3=b^3=1,\\ b^{-1}ab=a^2,\\ a^{-1}ba=b^2\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3=(ab)^2=1,\\ [a,b]=1,\\ a=b\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^2=(ab)^3=1,\\ a=1\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a,b\\mid a^7=b^3=1,\\ b^{-1}ab=a^2,\\ [a,b]=1,\\ b=a\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3=1,\\ (ab)^5=1,\\ a=1\\rangle",
+    "c": 0,
+    "n": "1"
+  },
+  {
+    "p": "\\langle a\\mid a^{17}=1\\rangle",
+    "c": 1,
+    "n": "C_{17}"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3,\\ a^3=b^2\\rangle",
+    "c": 1,
+    "n": "C_5"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3=(ab)^3=1\\rangle",
+    "c": 1,
+    "n": "A_4"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3=(ab)^4=1\\rangle",
+    "c": 1,
+    "n": "S_4"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3=(ab)^5=1\\rangle",
+    "c": 1,
+    "n": "A_5"
+  },
+  {
+    "p": "\\langle a,b\\mid a^7=b^2=1,\\ bab^{-1}=a^{-1}\\rangle",
+    "c": 1,
+    "n": "D_{14}"
+  },
+  {
+    "p": "\\langle a,b\\mid a^4=1,\\ a^2=b^2,\\ b^{-1}ab=a^{-1}\\rangle",
+    "c": 1,
+    "n": "Q_8"
+  },
+  {
+    "p": "\\langle a,b\\mid a^3=b^3=1,\\ b^{-1}ab=a^2\\rangle",
+    "c": 1,
+    "n": "C_3"
+  },
+  {
+    "p": "\\langle a,b\\mid a^7=b^3=1,\\ b^{-1}ab=a^2\\rangle",
+    "c": 1,
+    "n": "C_7\\rtimes C_3"
+  },
+  {
+    "p": "\\langle a,b\\mid a^5=b^4=1,\\ b^{-1}ab=a^2\\rangle",
+    "c": 1,
+    "n": "C_5\\rtimes C_4"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^2=[a,b]=1\\rangle",
+    "c": 1,
+    "n": "C_2\\times C_2"
+  },
+  {
+    "p": "\\langle a,b\\mid a^4=b^6=[a,b]=1\\rangle",
+    "c": 1,
+    "n": "C_2\\times C_{12}"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3=[a,b]=1\\rangle",
+    "c": 1,
+    "n": "C_6"
+  },
+  {
+    "p": "\\langle a,b\\mid a^6=1,\\ b^2=a^3,\\ b^{-1}ab=a^{-1}\\rangle",
+    "c": 1,
+    "n": "\\mathrm{Dic}_3"
+  },
+  {
+    "p": "\\langle a,b,c\\mid a^2=b^2=c^2=(ab)^3=(bc)^3=(ac)^2=1\\rangle",
+    "c": 1,
+    "n": "S_4"
+  },
+  {
+    "p": "\\langle a,b,c\\mid a^2=b^2=c^2=(ab)^4=(bc)^3=(ac)^2=1\\rangle",
+    "c": 1,
+    "n": "C_2^3\\rtimes S_3"
+  },
+  {
+    "p": "\\langle a,b,c\\mid a^3=b^3=c^3=1,\\ [a,b]=c,\\ [a,c]=[b,c]=1\\rangle",
+    "c": 1,
+    "n": "\\operatorname{SmallGroup}(27,3)"
+  },
+  {
+    "p": "\\langle a,b\\mid a^8=b^2=1,\\ b^{-1}ab=a^5\\rangle",
+    "c": 1,
+    "n": "C_8\\rtimes C_2"
+  },
+  {
+    "p": "\\langle a,b\\mid [a,b]=1\\rangle",
+    "c": 2,
+    "n": "\\mathbb Z^2"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3=1\\rangle",
+    "c": 2,
+    "n": "\\mathrm{PSL}_2(\\mathbb Z)"
+  },
+  {
+    "p": "\\langle a,b\\mid a^4=1,\\ a^2=b^3\\rangle",
+    "c": 2,
+    "n": "\\mathrm{SL}_2(\\mathbb Z)"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^2=1\\rangle",
+    "c": 2,
+    "n": "D_\\infty"
+  },
+  {
+    "p": "\\langle a,b\\mid b^{-1}a^2b=a^3\\rangle",
+    "c": 2,
+    "n": "\\mathrm{BS}(2,3)"
+  },
+  {
+    "p": "\\langle a,b\\mid b^{-1}ab=a^2\\rangle",
+    "c": 2,
+    "n": "\\mathrm{BS}(1,2)"
+  },
+  {
+    "p": "\\langle a,b\\mid b^{-1}ab=a^{-1}\\rangle",
+    "c": 2,
+    "n": "\\text{Klein bottle group}"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3=(ab)^6=1\\rangle",
+    "c": 2,
+    "n": "\\mathbb Z^2\\rtimes C_6"
+  },
+  {
+    "p": "\\langle a,b\\mid a^3=b^3=(ab)^3=1\\rangle",
+    "c": 2,
+    "n": "\\mathbb Z^2\\rtimes C_3"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^4=(ab)^4=1\\rangle",
+    "c": 2,
+    "n": "\\mathbb Z^2\\rtimes C_4"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3=(ab)^7=1\\rangle",
+    "c": 2,
+    "n": "\\Delta(2,3,7)"
+  },
+  {
+    "p": "\\langle a,b\\mid aba=bab\\rangle",
+    "c": 2,
+    "n": "B_3"
+  },
+  {
+    "p": "\\langle a,b\\mid a^2=b^3\\rangle",
+    "c": 2,
+    "n": "\\text{Trefoil knot group}"
+  },
+  {
+    "p": "\\langle a,b,c\\mid [a,b]=c,\\ [a,c]=[b,c]=1\\rangle",
+    "c": 2,
+    "n": "\\mathrm{UT}_3(\\mathbb Z)"
+  },
+  {
+    "p": "\\langle a,b,c,d\\mid [a,b][c,d]=1\\rangle",
+    "c": 2,
+    "n": "\\pi_1(\\Sigma_2)"
+  },
+  {
+    "p": "\\langle a,b,c,d\\mid b^{-1}ab=a^2,\\ c^{-1}bc=b^2,\\ d^{-1}cd=c^2,\\ a^{-1}da=d^2\\rangle",
+    "c": 2,
+    "n": "\\text{Higman group}"
+  },
+  {
+    "p": "\\langle a,b,c\\mid [a,b]=[b,c]=1\\rangle",
+    "c": 2,
+    "n": "F_2\\times\\mathbb Z"
+  },
+  {
+    "p": "\\langle a,b\\mid a^5=1,\\ [a,b]=1\\rangle",
+    "c": 2,
+    "n": "C_5\\times\\mathbb Z"
+  },
+  {
+    "p": "\\langle a,b,c\\mid a^2=b^2=c^2=1\\rangle",
+    "c": 2,
+    "n": "C_2*C_2*C_2"
+  },
+  {
+    "p": "\\langle a,b,t\\mid t^{-1}at=a,\\ t^{-1}bt=ab\\rangle",
+    "c": 2,
+    "n": "F_2\\rtimes\\mathbb Z"
+  }
+];
         const el=id=>document.getElementById(id), options=el('gg-options'), buttons=[...options.querySelectorAll('button')], next=el('gg-next'), presentation=el('gg-presentation'), feedback=el('gg-feedback');
         let round=[],i=0,score=0,answered=false;
         function math(node,s,prefix=''){if(window.MathJax?.typesetClear) MathJax.typesetClear([node]);node.textContent=prefix+'\\('+s+'\\)';if(window.MathJax?.typesetPromise) MathJax.typesetPromise([node]).catch(()=>{});}
