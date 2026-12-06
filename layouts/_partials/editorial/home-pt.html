@@ -133,7 +133,7 @@
         <span class="section-aside">PUBLICAÇÕES</span>
       </div>
       <div class="section-rule" aria-hidden="true"></div>
-      {{- $papers := where (index hugo.Sites 0).RegularPages "Section" "publications" -}}
+      {{- $papers := where (index site.Sites 0).RegularPages "Section" "publications" -}}
       {{- with $papers -}}
       <ol class="entry-list paper-list">
         {{- range $index, $paper := .ByDate.Reverse -}}
