@@ -41,7 +41,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ "css/editorial.css" | relURL }}">
+  <link rel="stylesheet" href="{{ "/css/editorial.css" | relURL }}?v=4">
   <script>
     (function () {
       var choice;
@@ -57,17 +57,19 @@
     };
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-  <script defer src="{{ "js/editorial.js" | relURL }}"></script>
+  <script defer src="{{ "/js/editorial.js" | relURL }}?v=4"></script>
 <style>
-.header-controls {display:flex!important;align-items:center;gap:18px;flex-shrink:0}
-.language-switch {display:inline-flex!important;align-items:center;gap:0;border:1px solid var(--rule);font:500 11px/1 'IBM Plex Mono',monospace;white-space:nowrap}
-.language-switch a {display:block;padding:7px 8px;color:var(--muted);text-decoration:none}
-.language-switch a+a {border-left:1px solid var(--rule)}
-.language-switch a[aria-current="page"] {color:var(--accent);font-weight:700;background:var(--surface)}
-.language-switch a:hover {color:var(--accent)}
-.language-switch a:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
-@media(max-width:860px){.navigation-row{flex-wrap:wrap;gap:8px}.site-nav{max-width:100%}.header-controls{margin-left:auto;gap:12px}}
-@media print{.language-switch{display:none!important}}
+.site-header .navigation-row {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px}
+.site-header .site-nav {flex:1 1 auto;min-width:0;max-width:100%;gap:clamp(10px,2vw,30px)}
+.site-header .header-controls {display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-end;gap:14px;flex:0 0 auto;margin-left:auto;white-space:nowrap}
+.site-header .language-switch {display:inline-flex!important;flex-direction:row!important;align-items:center;gap:0;border:1px solid var(--rule);font:500 11px/1 var(--mono,monospace);white-space:nowrap}
+.site-header .language-switch a {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:29px;height:26px;padding:0 6px;color:var(--muted);text-decoration:none}
+.site-header .language-switch a+a {border-left:1px solid var(--rule)}
+.site-header .language-switch a[aria-current="page"] {color:var(--accent);font-weight:700;background:var(--surface)}
+.site-header .language-switch a:hover {color:var(--accent)}
+.site-header .theme-toggle {flex:0 0 auto;white-space:nowrap;margin:0}
+@media(max-width:620px){.site-header .navigation-row{gap:8px}.site-header .site-nav{flex-basis:100%}.site-header .header-controls{gap:10px}}
+@media print{.site-header .header-controls{display:none!important}}
 </style>
 </head>
 <body id="top">
