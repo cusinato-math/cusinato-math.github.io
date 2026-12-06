@@ -29,6 +29,9 @@
   <link rel="alternate" hreflang="pt-BR" href="{{ "/pt/" | absURL }}">
   <link rel="alternate" hreflang="es" href="{{ "/es/" | absURL }}">
   <link rel="alternate" hreflang="fr" href="{{ "/fr/" | absURL }}">
+  <link rel="alternate" hreflang="de" href="{{ "/de/" | absURL }}">
+  <link rel="alternate" hreflang="it" href="{{ "/it/" | absURL }}">
+  <link rel="alternate" hreflang="ru" href="{{ "/ru/" | absURL }}">
   <link rel="alternate" hreflang="x-default" href="{{ "/" | absURL }}">
   <title>Pedro Cusinato — Mathematics | University of Brasília</title>
   {{- $profileUrl := .Permalink -}}
@@ -71,6 +74,7 @@
 @media(max-width:620px){.site-header .navigation-row{gap:8px}.site-header .site-nav{flex-basis:100%}.site-header .header-controls{gap:10px}}
 @media print{.site-header .header-controls{display:none!important}}
 </style>
+<style>.site-header .language-more{position:relative;border-left:1px solid var(--rule)}.site-header .language-more summary{cursor:pointer;list-style:none;padding:0 8px;height:26px;display:flex;align-items:center;color:var(--muted)}.site-header .language-more summary::-webkit-details-marker{display:none}.site-header .language-more summary.active-language{color:var(--accent);font-weight:700}.site-header .language-options{position:absolute;right:0;top:100%;z-index:1000;min-width:125px;background:var(--bg);border:1px solid var(--rule);padding:4px}.site-header .language-options a{display:flex;width:100%;justify-content:flex-start;height:30px;border:0!important;padding:0 8px}.site-header .language-options a:hover{background:var(--surface)}</style>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -89,7 +93,7 @@
           <a href="#experience" data-section-link><span class="nav-number">04 /</span> EXPERIENCE</a>
           <a href="#photos" data-section-link><span class="nav-number">05 /</span> PHOTOS</a>
         </nav>
-        <div class="header-controls"><div class="language-switch" aria-label="Language"><a href="/" lang="en" title="English" aria-current="page">EN</a><a href="/pt/" lang="pt-BR" title="Português">PT</a><a href="/es/" lang="es" title="Español">ES</a><a href="/fr/" lang="fr" title="Français">FR</a></div>
+        <div class="header-controls"><div class="language-switch" aria-label="More"><a href="/" lang="en" aria-current="page">EN</a><a href="/pt/" lang="pt-BR">PT</a><a href="/es/" lang="es">ES</a><details class="language-more"><summary>More ▾</summary><div class="language-options"><a href="/fr/" lang="fr">Français</a><a href="/de/" lang="de">Deutsch</a><a href="/it/" lang="it">Italiano</a><a href="/ru/" lang="ru">Русский</a></div></details></div>
         <button type="button" class="theme-toggle" aria-label="Switch color theme" aria-pressed="false">
           <span class="theme-symbol" aria-hidden="true">◐</span><span class="theme-label">THEME</span>
         </button></div>

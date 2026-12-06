@@ -1,0 +1,94 @@
+schema: hugoblox/author/v1
+slug: me
+is_owner: true
+name:
+  display: MSc. Pedro Cusinato
+  given: Pedro
+  family: Cusinato
+  alternate: ''  # Example: 王伟
+  pronunciation: ''  # Example: Wáng Wěi
+  pronouns: ''
+postnominals:
+  - M.Sc
+  - MIEEE
+status:
+  icon: ""
+role: Аспирант по математике
+bio: |
+  Я аспирант по математике в Университете Бразилиа под руководством [Павла Залесского](https://mat.unb.br/~pz/index.html). В том же университете я получил степени бакалавра (2023) и магистра (2026) по математике. Руководителем моей магистерской диссертации был [Тео Сапата](https://mat.unb.br/zapata/). Я занимаюсь теорией групп, прежде всего проконечными группами, комбинаторной теорией проконечных и про-p-групп, а также p-адическими аналитическими группами.
+
+affiliations:
+  - name: Universidade de Brasília
+    url: https://mat.unb.br/index.php
+
+links:
+  - icon: at-symbol
+    url: mailto:cusinato.pedro@gmail.com
+    label: E-mail
+  - icon: brands/github
+    url: https://github.com/cusinato-math
+  - icon: brands/linkedin
+    url: https://linkedin.com/in/pedro-cusinato
+  - icon: academicons/lattes
+    label: Lattes
+    url: https://lattes.cnpq.br/8931300517166648
+
+interests:
+  - Проконечные группы
+  - Комбинаторная теория групп
+  - p-адические аналитические группы
+  - Аппроксимируемые конечными группами группы
+
+education:
+  - degree: Аспирантура по математике (в процессе)
+    institution: Universidade de Brasília
+    start: 2026
+    summary: 'Научный руководитель: [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
+  - degree: Магистратура по математике
+    institution: Universidade de Brasília
+    start: 2024
+    end: 2026
+    summary: 'Магистерская диссертация: *p-адические аналитические группы de dimensões pequenas*. Научный руководитель: [Theo Zapata](https://mat.unb.br/zapata/).'
+    button:
+      text: Скачать диссертацию
+      url: /resume.pdf
+      icon: hero/arrow-down-tray
+  - degree: Бакалавриат по математике
+    institution: Universidade de Brasília
+    start: 2021
+    end: 2023
+
+experience:
+  - role: Ассистент и тьютор бакалавриата
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      Проводил занятия и консультации по алгебре, теории чисел и математическому анализу для бакалавров.
+  - role: Тьютор по доступности образования
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      Оказывал поддержку нейроотличным студентам в рамках тьюторства и обеспечения доступности образования.
+
+languages:
+  - name: Португальский
+    level: 5
+    label: Родной
+  - name: Английский
+    level: 5
+    label: Свободно
+  - name: Испанский
+    level: 2
+    label: Базовый
+  - name: Французский
+    level: 1
+    label: Начальный
+
+awards:
+  - title: Награда за академические достижения
+    awarder: Instituto de Ciências Exatas
+    date: "2024-03-01"
+    summary: Награждён как лучший выпускник математического направления второго семестра 2023 года.
+    icon: hero/trophy

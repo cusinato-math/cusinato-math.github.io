@@ -1,0 +1,94 @@
+schema: hugoblox/author/v1
+slug: me
+is_owner: true
+name:
+  display: MSc. Pedro Cusinato
+  given: Pedro
+  family: Cusinato
+  alternate: ''  # Example: 王伟
+  pronunciation: ''  # Example: Wáng Wěi
+  pronouns: ''
+postnominals:
+  - M.Sc
+  - MIEEE
+status:
+  icon: ""
+role: Dottorando in matematica
+bio: |
+  Sono dottorando in matematica presso l’Università di Brasília, sotto la supervisione di [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). Ho conseguito la laurea (2023) e la laurea magistrale (2026) in matematica presso la stessa università. Il relatore della mia tesi magistrale è stato [Theo Zapata](https://mat.unb.br/zapata/). Mi occupo di teoria dei gruppi, principalmente di gruppi profiniti, teoria combinatoria dei gruppi profiniti e pro-p e gruppi analitici p-adici.
+
+affiliations:
+  - name: Universidade de Brasília
+    url: https://mat.unb.br/index.php
+
+links:
+  - icon: at-symbol
+    url: mailto:cusinato.pedro@gmail.com
+    label: E-mail
+  - icon: brands/github
+    url: https://github.com/cusinato-math
+  - icon: brands/linkedin
+    url: https://linkedin.com/in/pedro-cusinato
+  - icon: academicons/lattes
+    label: Lattes
+    url: https://lattes.cnpq.br/8931300517166648
+
+interests:
+  - Gruppi profiniti
+  - Teoria combinatoria dei gruppi
+  - Gruppi analitici p-adici
+  - Gruppi residualmente finiti
+
+education:
+  - degree: Dottorato in matematica (in corso)
+    institution: Universidade de Brasília
+    start: 2026
+    summary: 'Relatore: [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
+  - degree: Laurea magistrale in matematica
+    institution: Universidade de Brasília
+    start: 2024
+    end: 2026
+    summary: 'Tesi magistrale: *Gruppi analitici p-adici de dimensões pequenas*. Relatore: [Theo Zapata](https://mat.unb.br/zapata/).'
+    button:
+      text: Scarica la tesi magistrale
+      url: /resume.pdf
+      icon: hero/arrow-down-tray
+  - degree: Laurea in matematica
+    institution: Universidade de Brasília
+    start: 2021
+    end: 2023
+
+experience:
+  - role: Tutor didattico universitario
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      Ho svolto attività di tutorato in algebra, teoria dei numeri e analisi nei corsi di laurea.
+  - role: Tutor per l’accessibilità
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      Ho assistito studenti neurodivergenti nell’ambito del tutorato e dell’accessibilità.
+
+languages:
+  - name: Portoghese
+    level: 5
+    label: Madrelingua
+  - name: Inglese
+    level: 5
+    label: Fluente
+  - name: Spagnolo
+    level: 2
+    label: Elementare
+  - name: Francese
+    level: 1
+    label: Principiante
+
+awards:
+  - title: Riconoscimento per merito accademico
+    awarder: Instituto de Ciências Exatas
+    date: "2024-03-01"
+    summary: Premiato come miglior laureato in matematica del secondo semestre 2023.
+    icon: hero/trophy

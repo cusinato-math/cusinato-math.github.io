@@ -1,1 +1,1 @@
-{{- if eq .Language.Lang "pt" -}}{{ partial "editorial/home-pt.html" . }}{{- else if eq .Language.Lang "es" -}}{{ partial "editorial/home-es.html" . }}{{- else if eq .Language.Lang "fr" -}}{{ partial "editorial/home-fr.html" . }}{{- else -}}{{ partial "editorial/home-en.html" . }}{{- end -}}
+{{- partial (printf "editorial/home-%s.html" .Language.Lang) . -}}

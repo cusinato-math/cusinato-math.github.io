@@ -1,0 +1,20 @@
+# Academic photo gallery — add one item per image.
+- src: /photos/algebra-school-2026.jpg
+  alt: Секция теории групп на Бразильской конференции по алгебре 2026 года
+  caption: Секция теории групп — Бразильская конференция по алгебре 2026 года
+
+- src: /photos/masters-defense-2026.jpg
+  alt: Педро Кузинато на защите магистерской диссертации
+  caption: Защита магистерской диссертации — Университет Бразилиа, 2026
+
+- src: /photos/undergraduate-graduation-theo-zapata.jpg
+  alt: Педро Кузинато с Тео Сапатой на вручении дипломов
+  caption: Вручение дипломов с Тео Сапатой — Университет Бразилиа
+
+- src: /photos/said-sidki-workshop-2026.jpg
+  alt: Педро Кузинато с Саидом Сидки на XVIII летнем математическом семинаре, Университет Бразилиа, 2026
+  caption: С Саидом Сидки на XVIII летнем математическом семинаре (85-летие) — Университет Бразилиа, 2026
+
+- src: /photos/unb-35th-brazilian-mathematics-colloquium-2025.jpg
+  alt: Участники из Университета Бразилиа на 35-м Бразильском математическом коллоквиуме, Rio de Janeiro, 2025
+  caption: UnB на 35-м Бразильском математическом коллоквиуме — Rio de Janeiro, 2025
