@@ -6,3 +6,8 @@ pt:
   languageCode: pt-BR
   languageName: Português
   weight: 2
+
+es:
+  languageCode: es
+  languageName: Español
+  weight: 3

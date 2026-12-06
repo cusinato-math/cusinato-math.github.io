@@ -1,1 +1,1 @@
-{{- if eq .Language.Lang "pt" -}}{{ partial "editorial/home-pt.html" . }}{{- else -}}{{ partial "editorial/home-en.html" . }}{{- end -}}
+{{- if eq .Language.Lang "pt" -}}{{ partial "editorial/home-pt.html" . }}{{- else if eq .Language.Lang "es" -}}{{ partial "editorial/home-es.html" . }}{{- else -}}{{ partial "editorial/home-en.html" . }}{{- end -}}

@@ -27,6 +27,7 @@
   <link rel="canonical" href="{{ .Permalink }}">
   <link rel="alternate" hreflang="en" href="{{ "/" | absURL }}">
   <link rel="alternate" hreflang="pt-BR" href="{{ "/pt/" | absURL }}">
+  <link rel="alternate" hreflang="es" href="{{ "/es/" | absURL }}">
   <link rel="alternate" hreflang="x-default" href="{{ "/" | absURL }}">
   <title>Pedro Cusinato — Mathematics | University of Brasília</title>
   {{- $profileUrl := .Permalink -}}
@@ -56,6 +57,17 @@
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
   <script defer src="{{ "js/editorial.js" | relURL }}"></script>
+<style>
+.header-controls {display:flex!important;align-items:center;gap:18px;flex-shrink:0}
+.language-switch {display:inline-flex!important;align-items:center;gap:0;border:1px solid var(--rule);font:500 11px/1 'IBM Plex Mono',monospace;white-space:nowrap}
+.language-switch a {display:block;padding:7px 8px;color:var(--muted);text-decoration:none}
+.language-switch a+a {border-left:1px solid var(--rule)}
+.language-switch a[aria-current="page"] {color:var(--accent);font-weight:700;background:var(--surface)}
+.language-switch a:hover {color:var(--accent)}
+.language-switch a:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:860px){.navigation-row{flex-wrap:wrap;gap:8px}.site-nav{max-width:100%}.header-controls{margin-left:auto;gap:12px}}
+@media print{.language-switch{display:none!important}}
+</style>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -74,7 +86,7 @@
           <a href="#experience" data-section-link><span class="nav-number">04 /</span> EXPERIENCE</a>
           <a href="#photos" data-section-link><span class="nav-number">05 /</span> PHOTOS</a>
         </nav>
-        <div class="header-controls"><div class="language-switch" aria-label="Language"><a href="/" lang="en" aria-current="page">EN</a><span aria-hidden="true">/</span><a href="/pt/" lang="pt-BR">PT</a></div>
+        <div class="header-controls"><div class="language-switch" aria-label="Language"><a href="/" lang="en" title="English" aria-current="page">EN</a><a href="/pt/" lang="pt-BR" title="Português">PT</a><a href="/es/" lang="es" title="Español">ES</a></div>
         <button type="button" class="theme-toggle" aria-label="Switch color theme" aria-pressed="false">
           <span class="theme-symbol" aria-hidden="true">◐</span><span class="theme-label">THEME</span>
         </button></div>

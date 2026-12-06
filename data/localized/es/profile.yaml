@@ -1,0 +1,94 @@
+schema: hugoblox/author/v1
+slug: me
+is_owner: true
+name:
+  display: MSc. Pedro Cusinato
+  given: Pedro
+  family: Cusinato
+  alternate: ''  # Example: 王伟
+  pronunciation: ''  # Example: Wáng Wěi
+  pronouns: ''
+postnominals:
+  - M.Sc
+  - MIEEE
+status:
+  icon: ""
+role: Doctorando en Matemáticas
+bio: |
+  Soy doctorando en Matemáticas en la Universidad de Brasilia, bajo la dirección de [Pavel Zalesskii](https://mat.unb.br/~pz/index.html). Soy graduado (2023) y máster (2026) en Matemáticas por la Universidad de Brasilia. Mi director de máster fue [Theo Zapata](https://mat.unb.br/zapata/). Trabajo en teoría de grupos, principalmente en grupos profinitos, en particular en la teoría combinatoria de grupos profinitos y pro-p, y en grupos analíticos p-ádicos.
+
+affiliations:
+  - name: Universidade de Brasília
+    url: https://mat.unb.br/index.php
+
+links:
+  - icon: at-symbol
+    url: mailto:cusinato.pedro@gmail.com
+    label: E-mail
+  - icon: brands/github
+    url: https://github.com/cusinato-math
+  - icon: brands/linkedin
+    url: https://linkedin.com/in/pedro-cusinato
+  - icon: academicons/lattes
+    label: Lattes
+    url: https://lattes.cnpq.br/8931300517166648
+
+interests:
+  - Grupos profinitos
+  - Teoría combinatoria de grupos
+  - Grupos analíticos p-ádicos
+  - Grupos residualmente finitos
+
+education:
+  - degree: Doctorado en Matemáticas (en curso)
+    institution: Universidade de Brasília
+    start: 2026
+    summary: 'Director: [Pavel Zalesskii](https://mat.unb.br/~pz/index.html).'
+  - degree: Máster en Matemáticas
+    institution: Universidade de Brasília
+    start: 2024
+    end: 2026
+    summary: 'Trabajo de fin de máster: *Grupos analíticos p-ádicos de dimensões pequenas*. Director: [Theo Zapata](https://mat.unb.br/zapata/).'
+    button:
+      text: Descargar trabajo de fin de máster
+      url: /resume.pdf
+      icon: hero/arrow-down-tray
+  - degree: Grado en Matemáticas
+    institution: Universidade de Brasília
+    start: 2021
+    end: 2023
+
+experience:
+  - role: Ayudante docente y tutor de grado
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      Fui ayudante docente y tutor en asignaturas de grado de Álgebra, Teoría de Números y Cálculo.
+  - role: Tutor de accesibilidad en grado
+    org: Universidade de Brasília
+    start: 2022
+    end: 2023
+    summary: |
+      Proporcioné apoyo de accesibilidad y tutoría a estudiantes neurodivergentes de grado.
+
+languages:
+  - name: Portugués
+    level: 5
+    label: Nativo
+  - name: Inglés
+    level: 5
+    label: Fluido
+  - name: Español
+    level: 2
+    label: Básico
+  - name: Francés
+    level: 1
+    label: Principiante
+
+awards:
+  - title: Reconocimiento al mérito académico
+    awarder: Instituto de Ciências Exatas
+    date: "2024-03-01"
+    summary: Premiado como mejor estudiante de la promoción de Matemáticas de 2023/2.
+    icon: hero/trophy
