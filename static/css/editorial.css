@@ -164,8 +164,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .interest-list { display: flex; flex-wrap: wrap; gap: 0 1.5em; margin: 5px 0 0; padding: 0; list-style: none; overflow: hidden; }
 .interest-list li { position: relative; }
 .interest-list li::before { content: '·'; position: absolute; left: -.9em; color: var(--accent); font-weight: 600; }
-.contact-email { margin-top: 24px; font: 400 17px/1.5 'Courier Prime', 'Courier New', Courier, monospace; }
-.contact-email + .profile-links { margin-top: 12px; }
+.contact-email { margin-top: 12px; font: 400 17px/1.5 'Courier Prime', 'Courier New', Courier, monospace; }
 .profile-links { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 24px; font-family: var(--sans); font-size: 17px; }
 
 /* Papers and talks */
