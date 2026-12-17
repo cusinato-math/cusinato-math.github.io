@@ -43,16 +43,23 @@
     });
   }
 
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(function (entries) {
-      const visible = entries.filter(function (entry) { return entry.isIntersecting; });
-      if (!visible.length) return;
-      visible.sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
-      setActive(visible[0].target.id);
-    }, { rootMargin: '-22% 0px -60% 0px', threshold: 0 });
-    sections.forEach(function (section) { observer.observe(section); });
+  // The current section is the last one whose top has passed below the navigation band.
+  let queued = false;
+  function trackSection() {
+    queued = false;
+    const atEnd = window.innerHeight + window.scrollY >= root.scrollHeight - 4;
+    let current = sections[0];
+    sections.forEach(function (section) {
+      if (section.getBoundingClientRect().top <= 140) current = section;
+    });
+    if (atEnd) current = sections[sections.length - 1];
+    if (current) setActive(current.id);
   }
-  links.forEach(function (link) {
-    link.addEventListener('click', function () { setActive(link.hash.slice(1)); });
-  });
+  function requestTrack() {
+    if (queued) return;
+    queued = true;
+    window.requestAnimationFrame(trackSection);
+  }
+  window.addEventListener('scroll', requestTrack, { passive: true });
+  window.addEventListener('resize', requestTrack);
 })();
