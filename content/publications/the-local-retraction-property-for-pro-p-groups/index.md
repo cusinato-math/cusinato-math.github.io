@@ -7,6 +7,7 @@ publishDate: '2026-12-14'
 publication_types: ['article']
 publication: 'arXiv preprint'
 publication_short: 'arXiv:2612.23438'
+status: submitted
 abstract: >-
   A pro-p group is said to have the local retraction property if each topologically finitely generated closed
   subgroup is a continuous retract of an open subgroup. We prove that virtually free pro-p groups have the local
