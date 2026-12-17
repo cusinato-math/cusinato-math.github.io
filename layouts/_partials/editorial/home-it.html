@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ "/css/editorial.css" | relURL }}?v=8">
+  <link rel="stylesheet" href="{{ "/css/editorial.css" | relURL }}?v=9">
   <script>
     (function () {
       var choice;
@@ -81,7 +81,6 @@
               {{- end -}}
             </ul>
           </div>
-          {{ partial "editorial/contact-email.html" . }}
           <div class="profile-links" aria-label="Link accademici e contatti">
             {{- range $profile.links -}}
               {{- if hasPrefix .url "mailto:" -}}{{- continue -}}{{- end -}}
@@ -95,6 +94,7 @@
               <a href="{{ .url }}" target="_blank" rel="noopener noreferrer">{{ $label }}</a>
             {{- end -}}
           </div>
+          {{ partial "editorial/contact-email.html" . }}
         </div>
       </div>
     </section>
