@@ -12,8 +12,13 @@
   const CLIENT = 'cusiflix';
   const VERSION = '1.0.0';
   const SESSION_KEY = 'cusiflix-session';
+  // Abaixo de "Original" o notebook converte o vídeo na hora.
   const QUALITIES = [
-    ['Original', 140e6], ['20 Mbps', 20e6], ['8 Mbps', 8e6], ['4 Mbps', 4e6], ['2 Mbps', 2e6], ['1 Mbps', 1e6]
+    { key: 'original', label: 'Original', bitrate: 140e6, height: 0 },
+    { key: '1080', label: '1080p', bitrate: 12e6, height: 1080 },
+    { key: '720', label: '720p', bitrate: 4e6, height: 720 },
+    { key: '480', label: '480p', bitrate: 1.5e6, height: 480 },
+    { key: '360', label: '360p', bitrate: 8e5, height: 360 }
   ];
   const STATUS = { UNKNOWN: 1, PENDING: 2, PROCESSING: 3, PARTIAL: 4, AVAILABLE: 5, BLOCKED: 6, DELETED: 7 };
 
@@ -186,7 +191,7 @@
       recursive: 'true',
       sortBy: 'DateCreated,SortName',
       sortOrder: 'Descending,Ascending',
-      fields: 'ProviderIds,Overview,Genres,DateCreated',
+      fields: 'ProviderIds,Overview,Genres,DateCreated,MediaSources',
       enableImageTypes: 'Primary,Backdrop',
       imageTypeLimit: '1'
     });
@@ -225,6 +230,35 @@
     return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(s).padStart(2, '0');
   }
   function gb(bytes) { return (bytes / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' GB'; }
+  function sizeText(bytes) {
+    if (!bytes) return '';
+    return bytes >= 1e9 ? gb(bytes) : Math.round(bytes / 1e6).toLocaleString('pt-BR') + ' MB';
+  }
+  function resolutionLabel(width, height) {
+    const w = width || 0;
+    const h = height || 0;
+    if (!w && !h) return '';
+    if (w >= 3200 || h >= 1800) return '4K';
+    if (w >= 1800 || h >= 1000) return '1080p';
+    if (w >= 1200 || h >= 700) return '720p';
+    if (w >= 800 || h >= 460) return '480p';
+    return h + 'p';
+  }
+  // Tamanho, resolução e formato do arquivo, a partir do que o Jellyfin já sabe.
+  function fileInfo(item) {
+    const source = ((item && item.MediaSources) || [])[0];
+    if (!source) return null;
+    const v = (source.MediaStreams || []).find((s) => s.Type === 'Video') || {};
+    const ext = (source.Path || '').split(/[\\/]/).pop().split('.');
+    let format = ext.length > 1 ? ext.pop() : '';
+    if (!format) format = /mp4/.test(source.Container || '') ? 'mp4' : (source.Container || '').split(',')[0];
+    return {
+      size: source.Size || 0,
+      height: v.Height || 0,
+      resolution: resolutionLabel(v.Width, v.Height),
+      format: format.toUpperCase()
+    };
+  }
 
   function statusOf(mediaInfo, item) {
     if (item) return { kind: 'ok', text: 'No servidor' };
@@ -282,6 +316,7 @@
     const tmdb = item.ProviderIds && item.ProviderIds.Tmdb;
     const href = tmdb ? '#/filme/' + tmdb : '#/item/' + normalizeId(item.Id);
     const ud = item.UserData || {};
+    const info = fileInfo(item);
     const pct = ud.PlayedPercentage && !ud.Played ? Math.min(100, ud.PlayedPercentage) : 0;
     const box = poster(jfImage(item, 'Primary', 450), item.Name);
     if (pct) box.append(el('span', { class: 'cf-progress-line' }, el('span', { style: `width:${pct}%` })));
@@ -290,6 +325,7 @@
         el('span', { class: 'cf-card-title', text: item.Name }),
         el('span', { class: 'cf-card-meta' },
           item.ProductionYear ? el('span', { text: item.ProductionYear }) : null,
+          info && info.size ? el('span', { text: sizeText(info.size) }) : null,
           ud.Played ? el('span', { class: 'cf-badge', text: 'Visto' }) : null)));
   }
 
@@ -557,13 +593,19 @@
       } else {
         actions.append(el('button', { class: 'cf-btn', type: 'button', text: '▶ Assistir', onclick: () => play(item, 0) }));
       }
+      const file = fileInfo(item);
       if (session.canDownload) {
         actions.append(el('a', {
           class: 'cf-btn secondary', download: '',
-          href: `${SERVER}/Items/${item.Id}/Download?ApiKey=${encodeURIComponent(session.token)}`, text: '↓ Baixar'
+          href: `${SERVER}/Items/${item.Id}/Download?ApiKey=${encodeURIComponent(session.token)}`,
+          text: file && file.size ? `↓ Baixar (${sizeText(file.size)})` : '↓ Baixar'
         }));
       }
       status.append(el('span', { class: 'cf-badge ok', text: ud.Played ? 'No servidor · já visto' : 'No servidor' }));
+      if (file) {
+        const parts = [file.resolution, file.format, sizeText(file.size)].filter(Boolean);
+        if (parts.length) status.append(el('p', { class: 'cf-hint', text: 'Arquivo: ' + parts.join(' · ') }));
+      }
     } else if (m.tmdbId) {
       fillRequestState(token, m, actions, status);
     }
@@ -644,13 +686,30 @@
   const qualitySelect = player.querySelector('select');
   let playback = null; // { item, source, method, playSessionId, hls, timer }
 
-  for (const [label, bps] of QUALITIES) qualitySelect.append(el('option', { value: String(bps), text: label }));
-  try { qualitySelect.value = localStorage.getItem('cusiflix-quality') || String(QUALITIES[0][1]); } catch (e) { qualitySelect.value = String(QUALITIES[0][1]); }
-  if (!qualitySelect.value) qualitySelect.value = String(QUALITIES[0][1]);
+  function savedQuality() {
+    try { return localStorage.getItem('cusiflix-quality') || 'original'; } catch (e) { return 'original'; }
+  }
+
+  // Só oferece qualidades menores que a do arquivo.
+  function fillQualities(item) {
+    const file = fileInfo(item);
+    const options = QUALITIES.filter((q) => !q.height || !file || !file.height || q.height < file.height);
+    qualitySelect.replaceChildren(...options.map((q) => el('option', {
+      value: q.key,
+      text: !q.height && file && file.resolution ? `Original (${file.resolution})` : q.label
+    })));
+    const wanted = savedQuality();
+    qualitySelect.value = options.some((q) => q.key === wanted) ? wanted : 'original';
+  }
+
+  function selectedQuality() {
+    return QUALITIES.find((q) => q.key === qualitySelect.value) || QUALITIES[0];
+  }
 
   function canPlay(type) { return video.canPlayType(type).replace('no', '') !== ''; }
 
-  function deviceProfile(bitrate) {
+  function deviceProfile(quality) {
+    const bitrate = quality.bitrate;
     const hevc = canPlay('video/mp4; codecs="hvc1.1.6.L120.90"') || canPlay('video/mp4; codecs="hev1.1.6.L120.90"');
     const mp4Video = ['h264'];
     if (hevc) mp4Video.push('hevc');
@@ -685,7 +744,14 @@
           { Condition: 'LessThanEqual', Property: 'VideoLevel', Value: '52', IsRequired: false },
           { Condition: 'LessThanEqual', Property: 'VideoBitDepth', Value: '8', IsRequired: false }
         ]
-      }],
+      }].concat(quality.height ? [{
+        // Sem codec: vale para qualquer vídeo. Acima disso o Jellyfin reduz a resolução.
+        Type: 'Video',
+        Conditions: [
+          { Condition: 'LessThanEqual', Property: 'Height', Value: String(quality.height), IsRequired: true },
+          { Condition: 'LessThanEqual', Property: 'Width', Value: String(Math.round(quality.height * 16 / 9)), IsRequired: true }
+        ]
+      }] : []),
       SubtitleProfiles: [{ Format: 'vtt', Method: 'External' }]
     };
   }
@@ -733,8 +799,9 @@
     document.body.classList.add('cf-playing');
     player.hidden = false;
     playerTitle.textContent = item.Name;
-    playerNotice('Preparando o vídeo…');
-    const bitrate = Number(qualitySelect.value) || QUALITIES[0][1];
+    fillQualities(item);
+    const quality = selectedQuality();
+    playerNotice(quality.height ? `Preparando o vídeo em ${quality.label}… o notebook converte na hora, pode demorar um pouco.` : 'Preparando o vídeo…');
 
     let info;
     try {
@@ -742,8 +809,8 @@
         method: 'POST',
         body: {
           UserId: session.userId,
-          MaxStreamingBitrate: bitrate,
-          DeviceProfile: deviceProfile(bitrate),
+          MaxStreamingBitrate: quality.bitrate,
+          DeviceProfile: deviceProfile(quality),
           EnableDirectPlay: true, EnableDirectStream: true, EnableTranscoding: true,
           AllowVideoStreamCopy: true, AllowAudioStreamCopy: true, AutoOpenLiveStream: true
         }
