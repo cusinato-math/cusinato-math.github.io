@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f8f7f4">
+  <meta name="theme-color" content="#0a2a5e">
   <meta name="robots" content="index, follow, max-image-preview:large">
   {{- with site.Params.hugoblox.verification.google }}
   <meta name="google-site-verification" content="{{ . }}">
@@ -13,8 +13,8 @@
   {{ partial "editorial/metadata.html" (dict "page" . "profile" $profile) }}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ "/css/editorial.css" | relURL }}?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ "/css/editorial.css" | relURL }}?v=6">
   <script>
     (function () {
       var choice;
@@ -30,67 +30,37 @@
     };
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-  <script defer src="{{ "/js/editorial.js" | relURL }}?v=5"></script>
-<style>
-.site-header .navigation-row {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px}
-.site-header .site-nav {flex:1 1 auto;min-width:0;max-width:100%;gap:clamp(10px,2vw,30px)}
-.site-header .header-controls {display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-end;gap:14px;flex:0 0 auto;margin-left:auto;white-space:nowrap}
-.site-header .language-switch {display:inline-flex!important;flex-direction:row!important;align-items:center;gap:0;border:1px solid var(--rule);font:500 11px/1 var(--mono,monospace);white-space:nowrap}
-.site-header .language-switch a {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:29px;height:26px;padding:0 6px;color:var(--muted);text-decoration:none}
-.site-header .language-switch a+a {border-left:1px solid var(--rule)}
-.site-header .language-switch a[aria-current="page"] {color:var(--accent);font-weight:700;background:var(--surface)}
-.site-header .language-switch a:hover {color:var(--accent)}
-.site-header .theme-toggle {flex:0 0 auto;white-space:nowrap;margin:0}
-@media(max-width:620px){.site-header .navigation-row{gap:8px}.site-header .site-nav{flex-basis:100%}.site-header .header-controls{gap:10px}}
-@media print{.site-header .header-controls{display:none!important}}
-</style>
-<style>.site-header .language-more{position:relative;border-left:1px solid var(--rule)}.site-header .language-more summary{cursor:pointer;list-style:none;padding:0 8px;height:26px;display:flex;align-items:center;color:var(--muted)}.site-header .language-more summary::-webkit-details-marker{display:none}.site-header .language-more summary.active-language{color:var(--accent);font-weight:700}.site-header .language-options{position:absolute;right:0;top:100%;z-index:1000;min-width:125px;background:var(--bg);border:1px solid var(--rule);padding:4px}.site-header .language-options a{display:flex;width:100%;justify-content:flex-start;height:30px;border:0!important;padding:0 8px}.site-header .language-options a:hover{background:var(--surface)}</style>
-<style>
-.site-header .header-inner,.site-header .navigation-row,.site-header .header-controls,.site-header .language-switch {overflow:visible!important}
-.site-header .navigation-row {flex-wrap:wrap!important}
-.site-header .header-controls {flex-shrink:0!important;max-width:100%;margin-left:auto}
-.site-header .language-switch {flex:none!important;width:max-content!important}
-.site-header .language-more {display:block!important;flex:none!important;visibility:visible!important}
-.site-header .language-more summary {display:flex!important;visibility:visible!important;white-space:nowrap;min-width:max-content}
-.site-header .language-more:not([open]) .language-options {display:none!important}
-.site-header .language-more[open] .language-options {display:block!important}
-@media(max-width:900px){.site-header .site-nav{flex-basis:100%!important}.site-header .header-controls{margin-left:auto}}
-</style>
+  <script defer src="{{ "/js/editorial.js" | relURL }}?v=6"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Ir para o conteúdo</a>
   <header class="site-header">
-    <div class="header-inner container">
-      <div class="masthead">
-        <a class="brand" href="#top" aria-label="Pedro Cusinato, voltar ao topo">P. CUSINATO<span class="brand-dot">.</span></a>
-        <span class="masthead-caption">MATEMÁTICA / BRASÍLIA</span>
+    <div class="masthead container">
+      <div class="masthead-id">
+        <a class="brand" href="#top" aria-label="Pedro Cusinato, voltar ao topo">P. CUSINATO</a>
+        <span class="masthead-caption">Matemática / Brasília</span>
       </div>
-      <div class="header-rule" aria-hidden="true"></div>
-      <div class="navigation-row">
-        <nav class="site-nav" aria-label="Navegação principal">
-          <a href="#bio" data-section-link class="is-active"><span class="nav-number">01 /</span> BIO</a>
-          <a href="#papers" data-section-link><span class="nav-number">02 /</span> ARTIGOS</a>
-          <a href="#talks" data-section-link><span class="nav-number">03 /</span> PALESTRAS</a>
-          <a href="#experience" data-section-link><span class="nav-number">04 /</span> EXPERIÊNCIA</a>
-          {{ if false }}
-          <a href="#game" data-section-link><span class="nav-number">05 /</span> JOGO</a>
-          {{ end }}
-          <a href="#photos" data-section-link><span class="nav-number">05 /</span> FOTOS</a>
-        </nav>
-        <div class="header-controls">{{ partial "editorial/language-switch.html" . }}
+      <div class="header-controls">{{ partial "editorial/language-switch.html" . }}
         <button type="button" class="theme-toggle" aria-label="Alternar tema de cores" aria-pressed="false">
-          <span class="theme-symbol" aria-hidden="true">◐</span><span class="theme-label">TEMA</span>
+          <span class="theme-symbol" aria-hidden="true">◐</span><span class="theme-label">Tema</span>
         </button></div>
-      </div>
+    </div>
+    <div class="nav-band">
+      <nav class="site-nav container" aria-label="Navegação principal">
+        <a href="#bio" data-section-link class="is-active">Bio</a>
+        <a href="#papers" data-section-link>Artigos</a>
+        <a href="#talks" data-section-link>Palestras</a>
+        <a href="#experience" data-section-link>Experiência</a>
+        {{ if false }}
+        <a href="#game" data-section-link>Jogo</a>
+        {{ end }}
+        <a href="#photos" data-section-link>Fotos</a>
+      </nav>
     </div>
   </header>
 
   <main id="main" class="container">
     <section id="bio" class="section bio-section" aria-labelledby="bio-title">
-      <div class="section-header bio-section-header">
-        <span class="section-index">01 / BIOGRAFIA</span>
-        <span class="section-aside">PERFIL E PESQUISA</span>
-      </div>
       <div class="bio-grid">
         <div class="portrait-column">
           {{- with resources.Get "media/authors/me.png" -}}
@@ -98,16 +68,16 @@
           {{- else -}}
             <div class="portrait portrait-placeholder" role="img" aria-label="Retrato indisponível">PC.</div>
           {{- end -}}
-          <span class="photo-caption">PEDRO CUSINATO / UNB</span>
+          <span class="photo-caption">Pedro Cusinato / UnB</span>
         </div>
         <div class="bio-information">
-          <p class="eyebrow">MATEMÁTICA · UNIVERSIDADE DE BRASÍLIA</p>
-          <h1 id="bio-title">{{ $profile.name.given }} {{ $profile.name.family }}<span class="red-period">.</span></h1>
+          <h1 id="bio-title">{{ $profile.name.given }} {{ $profile.name.family }}</h1>
           <p class="role">{{ $profile.role }}</p>
-          <div class="bio-divider"></div>
+          <p class="eyebrow">Matemática · Universidade de Brasília</p>
+          <div class="bio-heading"><span class="minor-heading">Biografia</span> <span class="section-aside">Perfil e pesquisa</span></div>
           <div class="bio-copy">{{ $profile.bio | markdownify }}</div>
           <div class="interest-panel">
-            <h2 class="minor-heading">ÁREAS DE PESQUISA</h2>
+            <h2 class="minor-heading">Áreas de pesquisa</h2>
             <ul class="interest-list">
               {{- range $profile.interests -}}
               <li>{{ . }}</li>
@@ -123,7 +93,7 @@
                 {{- else if in .url "lattes.cnpq.br" -}}{{- $label = "Lattes" -}}
                 {{- else -}}{{- $label = "Perfil" -}}{{- end -}}
               {{- end -}}
-              <a href="{{ .url }}"{{ if not (hasPrefix .url "mailto:") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $label }}<span aria-hidden="true"> ↗</span></a>
+              <a href="{{ .url }}"{{ if not (hasPrefix .url "mailto:") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $label }}</a>
             {{- end -}}
           </div>
         </div>
@@ -132,10 +102,9 @@
 
     <section id="papers" class="section listing-section" aria-labelledby="papers-title">
       <div class="section-header">
-        <h2 id="papers-title"><span class="section-index">02 /</span> Artigos</h2>
-        <span class="section-aside">PUBLICAÇÕES</span>
+        <h2 id="papers-title">Artigos</h2>
+        <span class="section-aside">Publicações</span>
       </div>
-      <div class="section-rule" aria-hidden="true"></div>
       {{- $papers := where (index site.Sites 0).RegularPages "Section" "publications" -}}
       {{- with $papers -}}
       <ol class="entry-list paper-list">
@@ -152,12 +121,12 @@
           </div>
           <div class="entry-links">
             {{- with $paper.Params.hugoblox.ids.arxiv -}}
-            <a href="https://arxiv.org/abs/{{ . }}" target="_blank" rel="noopener noreferrer">arXiv <span aria-hidden="true">↗</span></a>
-            <a href="https://arxiv.org/pdf/{{ . }}" target="_blank" rel="noopener noreferrer">PDF <span aria-hidden="true">↗</span></a>
+            <a href="https://arxiv.org/abs/{{ . }}" target="_blank" rel="noopener noreferrer">arXiv</a>
+            <a href="https://arxiv.org/pdf/{{ . }}" target="_blank" rel="noopener noreferrer">PDF</a>
             {{- else -}}
               {{- range $paper.Params.links -}}
                 {{- if and .url (or (eq .type "pdf") (eq .type "preprint")) -}}
-                <a href="{{ .url }}" target="_blank" rel="noopener noreferrer">{{ .type | upper }} <span aria-hidden="true">↗</span></a>
+                <a href="{{ .url }}" target="_blank" rel="noopener noreferrer">{{ .type | upper }}</a>
                 {{- end -}}
               {{- end -}}
             {{- end -}}
@@ -172,10 +141,9 @@
 
     <section id="talks" class="section listing-section" aria-labelledby="talks-title">
       <div class="section-header">
-        <h2 id="talks-title"><span class="section-index">03 /</span> Palestras</h2>
-        <span class="section-aside">SEMINÁRIOS E EVENTOS</span>
+        <h2 id="talks-title">Palestras</h2>
+        <span class="section-aside">Seminários e eventos</span>
       </div>
-      <div class="section-rule" aria-hidden="true"></div>
       <ol class="entry-list talk-list">
         {{- range $index, $talk := site.Data.localized.pt.talks -}}
         <li class="entry">
@@ -187,16 +155,16 @@
           </div>
           <div class="entry-links">
             {{- with $talk.announcement -}}
-            <a href="{{ . }}" target="_blank" rel="noopener noreferrer">Divulgação <span aria-hidden="true">↗</span></a>
+            <a href="{{ . }}" target="_blank" rel="noopener noreferrer">Divulgação</a>
             {{- end -}}
             {{- with $talk.abstract -}}
               {{- if fileExists (printf "static%s" .) -}}
-              <a href="{{ . | relURL }}" target="_blank" rel="noopener noreferrer">{{ $talk.abstract_label | default "Resumo" }} <span aria-hidden="true">↗</span></a>
+              <a href="{{ . | relURL }}" target="_blank" rel="noopener noreferrer">{{ $talk.abstract_label | default "Resumo" }}</a>
               {{- end -}}
             {{- end -}}
             {{- with $talk.poster -}}
               {{- if fileExists (printf "static%s" .) -}}
-              <a href="{{ . | relURL }}" target="_blank" rel="noopener noreferrer">Pôster PDF <span aria-hidden="true">↗</span></a>
+              <a href="{{ . | relURL }}" target="_blank" rel="noopener noreferrer">Pôster PDF</a>
               {{- end -}}
             {{- end -}}
           </div>
@@ -207,12 +175,11 @@
 
     <section id="experience" class="section experience-section" aria-labelledby="experience-title">
       <div class="section-header">
-        <h2 id="experience-title"><span class="section-index">04 /</span> Experiência</h2>
-        <span class="section-aside">TRAJETÓRIA ACADÊMICA</span>
+        <h2 id="experience-title">Experiência</h2>
+        <span class="section-aside">Trajetória acadêmica</span>
       </div>
-      <div class="section-rule" aria-hidden="true"></div>
       <div class="experience-group">
-        <h3 class="experience-category">FORMAÇÃO</h3>
+        <h3 class="experience-category">Formação</h3>
         <div class="experience-items">
           {{- range $profile.education -}}
           <div class="experience-item">
@@ -227,7 +194,7 @@
         </div>
       </div>
       <div class="experience-group">
-        <h3 class="experience-category">PESQUISA</h3>
+        <h3 class="experience-category">Pesquisa</h3>
         <div class="experience-items">
           <div class="experience-item">
             <div class="experience-item-head">
@@ -240,7 +207,7 @@
         </div>
       </div>
       <div class="experience-group">
-        <h3 class="experience-category">ENSINO</h3>
+        <h3 class="experience-category">Ensino</h3>
         <div class="experience-items">
           {{- range $profile.experience -}}
           <div class="experience-item">
@@ -258,8 +225,7 @@
 
     {{ if false }}
     <section id="game" class="section listing-section" aria-labelledby="game-title">
-      <div class="section-header"><h2 id="game-title"><span class="section-index">05 /</span> Is this group...</h2><span class="section-aside">TEORIA DE GRUPOS / JOGO</span></div>
-      <div class="section-rule" aria-hidden="true"></div>
+      <div class="section-header"><h2 id="game-title">Is this group...</h2><span class="section-aside">Teoria de grupos / Jogo</span></div>
       <style>
       #group-game{border:1px solid var(--rule);padding:clamp(16px,4vw,32px);max-width:760px;margin:20px auto}
       #group-game .gg-top{display:flex;justify-content:space-between;gap:12px;font:500 12px var(--mono,monospace);color:var(--muted)}
@@ -556,10 +522,9 @@
     {{ end }}
     <section id="photos" class="section photos-section" aria-labelledby="photos-title">
       <div class="section-header">
-        <h2 id="photos-title"><span class="section-index">05 /</span> Fotos</h2>
-        <span class="section-aside">VIDA ACADÊMICA</span>
+        <h2 id="photos-title">Fotos</h2>
+        <span class="section-aside">Vida acadêmica</span>
       </div>
-      <div class="section-rule" aria-hidden="true"></div>
       <div class="photos-grid">
         {{- range $index, $photo := site.Data.localized.pt.photos -}}
         <figure class="photo-item">
@@ -578,9 +543,9 @@
 
   <footer class="site-footer">
     <div class="container footer-content">
-      <span>© {{ now.Year }} PEDRO CUSINATO</span>
-      <span>UNIVERSIDADE DE BRASÍLIA / MATEMÁTICA</span>
-      <a href="#top">VOLTAR AO TOPO ↑</a>
+      <span>© {{ now.Year }} Pedro Cusinato</span>
+      <span>Universidade de Brasília / Matemática</span>
+      <a href="#top">Voltar ao topo ↑</a>
     </div>
   </footer>
 </body>
