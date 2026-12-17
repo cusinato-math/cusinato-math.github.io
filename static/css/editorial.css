@@ -1,5 +1,5 @@
 /* Pedro Cusinato — academic homepage
-   White page, navy structure, black serif text; a dark version with the same hierarchy.
+   White page, grey navigation band, navy headings, black serif text; a dark version with the same hierarchy.
    Every section shares one grid: a narrow label column and a wide content column.
    Content lives in data/authors/me.yaml, data/talks.yaml, data/localized and content/publications.
 */
@@ -14,9 +14,10 @@
   --accent: #0b50ab;
   --accent-hover: #0a2a5e;
   --link-line: #a9c3e6;
-  --band: #0a2a5e;
-  --band-text: #ccdaf0;
-  --band-active: #ffffff;
+  --band: #eceef1;
+  --band-text: #4a5260;
+  --band-active: #0a2a5e;
+  --mark: #0a2a5e;
   --serif: 'Source Serif 4', 'Source Serif Pro', Georgia, 'Times New Roman', serif;
   --sans: 'Source Sans 3', 'Source Sans Pro', 'Segoe UI', Arial, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
@@ -37,9 +38,10 @@
   --accent: #86b5ff;
   --accent-hover: #c3d9ff;
   --link-line: #3b5a8c;
-  --band: #11264a;
-  --band-text: #b4c7e6;
+  --band: #212730;
+  --band-text: #b4bbc6;
   --band-active: #ffffff;
+  --mark: #2b4f8f;
 }
 :root:lang(ja) {
   --serif: 'Source Serif 4', 'Hiragino Sans', 'Yu Gothic Medium', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', 'Noto Sans JP', sans-serif;
@@ -61,17 +63,17 @@ body {
   line-height: 1.6;
   text-rendering: optimizeLegibility;
 }
-::selection { background: var(--band); color: #fff; }
+::selection { background: var(--mark); color: #fff; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; }
 a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.nav-band a:focus-visible { outline-color: #fff; outline-offset: -4px; }
+.nav-band a:focus-visible { outline-offset: -4px; }
 img { display: block; max-width: 100%; }
 h1, h2, h3, h4, p { margin: 0; }
 .container { width: min(calc(100% - 64px), var(--site-width)); margin-inline: auto; }
 .skip-link {
   position: fixed; z-index: 100; top: -90px; left: 16px;
-  padding: 8px 14px; background: var(--band); color: #fff;
+  padding: 8px 14px; background: var(--mark); color: #fff;
   font: 600 15px/1.5 var(--sans);
 }
 .skip-link:focus { top: 12px; }
@@ -88,7 +90,7 @@ h1, h2, h3, h4, p { margin: 0; }
   color: var(--accent-hover); text-decoration-color: currentColor;
 }
 
-/* Header: the masthead scrolls away, the navy navigation band stays */
+/* Header: the masthead scrolls away, the grey navigation band stays */
 .site-header { position: sticky; top: calc(-1 * var(--masthead)); z-index: 20; background: var(--bg); }
 .masthead { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: var(--masthead); }
 .masthead-id { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
@@ -198,7 +200,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .photo-caption-index { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
 
 /* Footer */
-.site-footer { background: var(--surface); border-top: 1px solid var(--rule); }
+.site-footer { background: var(--band); }
 .footer-content { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; padding-block: 24px; color: var(--muted); font: 400 15.5px/1.5 var(--sans); }
 
 @media (max-width: 900px) {
