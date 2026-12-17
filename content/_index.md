@@ -53,7 +53,7 @@ sections:
     content:
       title: Talks
       text: |-
-        **Four-dimensional analytic pro-p groups** — Algebra Seminar, University of Brasília (UnB), July 27, 2025, 2:30 PM. *Talk in English.* [Seminar announcement](https://mat.unb.br/index.php/outras-noticias/993-seminario-de-algebra-27-07-2025).
+        **Four-dimensional analytic pro-p groups** — Algebra Seminar, University of Brasília (UnB), June 27, 2025, 2:30 PM. *Talk in English.* [Seminar announcement](https://mat.unb.br/index.php/outras-noticias/993-seminario-de-algebra-27-07-2025).
 
         **Grupos analíticos pro-p de dimensão quatro** — 35th Brazilian Mathematics Colloquium (IMPA), poster presentation, July 31, 2025, 11:40 AM. *Poster in Portuguese.*
 

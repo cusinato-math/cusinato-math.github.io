@@ -147,7 +147,7 @@
             <p class="entry-meta">
               {{- range $index, $author := $paper.Params.authors -}}{{ if $index }}, {{ end }}{{ if eq $author "me" }}Pedro Cusinato{{ else }}{{ $author }}{{ end }}{{- end -}}
               <span class="meta-separator">·</span> {{ $paper.Date.Format "2006" }}
-              {{- with $paper.Params.publication_short }}<span class="meta-separator">·</span> {{ . }}{{ else }}{{ with $paper.Params.publication }}<span class="meta-separator">·</span> {{ . | plainify }}{{ end }}{{ end -}}
+              {{- with $paper.Params.publication_short }}<span class="meta-separator">·</span> {{ . }}{{ else }}{{ with $paper.Params.publication }}<span class="meta-separator">·</span> {{ . | plainify }}{{ end }}{{ end }}{{ if eq $paper.Params.status "submitted" }}<span class="meta-separator">·</span> Submetido{{ end -}}
             </p>
           </div>
           <div class="entry-links">

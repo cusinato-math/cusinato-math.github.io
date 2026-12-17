@@ -7,6 +7,7 @@ publishDate: '2026-09-02'
 publication_types: ['article']
 publication: 'arXiv preprint'
 publication_short: 'arXiv:2609.01234'
+status: submitted
 abstract: >-
   We study commensurations of pro-C groups, where C is an extension-closed variety of finite groups.
   We characterize those commensurations of pro-C groups that can be extended to embeddings into a common overgroup,
