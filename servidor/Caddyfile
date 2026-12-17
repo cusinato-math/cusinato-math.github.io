@@ -1,0 +1,65 @@
+# cusiflix: porta de entrada do notebook.
+# O Tailscale Funnel manda tudo para cá (127.0.0.1:8090).
+#   /seerr/...  -> Seerr, só para quem tem login válido no Jellyfin
+#   o resto     -> Jellyfin, como antes
+{
+	auto_https off
+}
+
+(seerr) {
+	# Só passa quem mandou um token válido do Jellyfin.
+	forward_auth 127.0.0.1:8096 {
+		uri /Users/Me
+		header_up -Origin
+	}
+	uri strip_prefix /seerr
+	reverse_proxy 127.0.0.1:5055 {
+		header_up -Authorization
+		header_up -Cookie
+		header_up -Origin
+		header_up -X-Api-User
+		header_up X-Api-Key {env.SEERR_API_KEY}
+	}
+}
+
+:8090 {
+	bind 127.0.0.1
+
+	handle /seerr/* {
+		header Access-Control-Allow-Origin "https://cusinato.mat.br"
+		header Access-Control-Allow-Headers "Authorization, Content-Type"
+		header Access-Control-Allow-Methods "GET, POST, OPTIONS"
+		header Access-Control-Max-Age "600"
+		header Vary Origin
+
+		@preflight method OPTIONS
+		handle @preflight {
+			respond 204
+		}
+
+		# Só o que a interface usa: buscar, navegar e pedir filmes.
+		@leitura {
+			method GET
+			path /seerr/api/v1/search /seerr/api/v1/discover/* /seerr/api/v1/movie/*
+		}
+		handle @leitura {
+			import seerr
+		}
+
+		@pedido {
+			method POST
+			path /seerr/api/v1/request
+		}
+		handle @pedido {
+			import seerr
+		}
+
+		handle {
+			respond 403
+		}
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8096
+	}
+}
