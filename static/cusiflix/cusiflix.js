@@ -26,8 +26,12 @@
     alta: { title: 'Em alta esta semana', aside: 'O que todo mundo está vendo', path: '/discover/trending' },
     populares: { title: 'Populares', aside: 'Os mais procurados', path: '/discover/movies' },
     breve: { title: 'Em breve', aside: 'Estreias nos cinemas', path: '/discover/movies/upcoming' },
-    aclamados: { title: 'Aclamados', aside: 'Clássicos e favoritos da crítica', path: '/discover/movies', params: { sortBy: 'vote_average.desc', voteCountGte: '3000' } }
+    aclamados: { title: 'Aclamados', aside: 'Clássicos e favoritos da crítica', path: '/discover/movies', params: { sortBy: 'vote_average.desc', voteCountGte: '3000' } },
+    brasileiros: { title: 'Filmes brasileiros', aside: 'Falados em português', path: '/discover/movies', params: { language: 'pt' } }
   };
+  // Nomes de países em inglês (como o Jellyfin guarda, vindos do TMDB) → código do país.
+  const COUNTRY_CODES = {"aruba":"AW","afghanistan":"AF","angola":"AO","anguilla":"AI","åland islands":"AX","albania":"AL","andorra":"AD","united arab emirates":"AE","argentina":"AR","armenia":"AM","american samoa":"AS","antarctica":"AQ","french southern territories":"TF","antigua and barbuda":"AG","australia":"AU","austria":"AT","azerbaijan":"AZ","burundi":"BI","belgium":"BE","benin":"BJ","bonaire, sint eustatius and saba":"BQ","burkina faso":"BF","bangladesh":"BD","bulgaria":"BG","bahrain":"BH","bahamas":"BS","bosnia and herzegovina":"BA","saint barthélemy":"BL","belarus":"BY","belize":"BZ","bermuda":"BM","bolivia, plurinational state of":"BO","bolivia":"BO","brazil":"BR","barbados":"BB","brunei darussalam":"BN","bhutan":"BT","bouvet island":"BV","botswana":"BW","central african republic":"CF","canada":"CA","cocos (keeling) islands":"CC","switzerland":"CH","chile":"CL","china":"CN","côte d'ivoire":"CI","cameroon":"CM","congo, the democratic republic of the":"CD","congo":"CG","cook islands":"CK","colombia":"CO","comoros":"KM","cabo verde":"CV","costa rica":"CR","cuba":"CU","curaçao":"CW","christmas island":"CX","cayman islands":"KY","cyprus":"CY","czechia":"CZ","germany":"DE","djibouti":"DJ","dominica":"DM","denmark":"DK","dominican republic":"DO","algeria":"DZ","ecuador":"EC","egypt":"EG","eritrea":"ER","western sahara":"EH","spain":"ES","estonia":"EE","ethiopia":"ET","finland":"FI","fiji":"FJ","falkland islands (malvinas)":"FK","france":"FR","faroe islands":"FO","micronesia, federated states of":"FM","gabon":"GA","united kingdom":"GB","georgia":"GE","guernsey":"GG","ghana":"GH","gibraltar":"GI","guinea":"GN","guadeloupe":"GP","gambia":"GM","guinea-bissau":"GW","equatorial guinea":"GQ","greece":"GR","grenada":"GD","greenland":"GL","guatemala":"GT","french guiana":"GF","guam":"GU","guyana":"GY","hong kong":"HK","heard island and mcdonald islands":"HM","honduras":"HN","croatia":"HR","haiti":"HT","hungary":"HU","indonesia":"ID","isle of man":"IM","india":"IN","british indian ocean territory":"IO","ireland":"IE","iran, islamic republic of":"IR","iran":"IR","iraq":"IQ","iceland":"IS","israel":"IL","italy":"IT","jamaica":"JM","jersey":"JE","jordan":"JO","japan":"JP","kazakhstan":"KZ","kenya":"KE","kyrgyzstan":"KG","cambodia":"KH","kiribati":"KI","saint kitts and nevis":"KN","korea, republic of":"KR","south korea":"KR","kuwait":"KW","lao people's democratic republic":"LA","laos":"LA","lebanon":"LB","liberia":"LR","libya":"LY","saint lucia":"LC","liechtenstein":"LI","sri lanka":"LK","lesotho":"LS","lithuania":"LT","luxembourg":"LU","latvia":"LV","macao":"MO","saint martin (french part)":"MF","morocco":"MA","monaco":"MC","moldova, republic of":"MD","moldova":"MD","madagascar":"MG","maldives":"MV","mexico":"MX","marshall islands":"MH","north macedonia":"MK","mali":"ML","malta":"MT","myanmar":"MM","montenegro":"ME","mongolia":"MN","northern mariana islands":"MP","mozambique":"MZ","mauritania":"MR","montserrat":"MS","martinique":"MQ","mauritius":"MU","malawi":"MW","malaysia":"MY","mayotte":"YT","namibia":"NA","new caledonia":"NC","niger":"NE","norfolk island":"NF","nigeria":"NG","nicaragua":"NI","niue":"NU","netherlands":"NL","norway":"NO","nepal":"NP","nauru":"NR","new zealand":"NZ","oman":"OM","pakistan":"PK","panama":"PA","pitcairn":"PN","peru":"PE","philippines":"PH","palau":"PW","papua new guinea":"PG","poland":"PL","puerto rico":"PR","korea, democratic people's republic of":"KP","north korea":"KP","portugal":"PT","paraguay":"PY","palestine, state of":"PS","french polynesia":"PF","qatar":"QA","réunion":"RE","romania":"RO","russian federation":"RU","rwanda":"RW","saudi arabia":"SA","sudan":"SD","senegal":"SN","singapore":"SG","south georgia and the south sandwich islands":"GS","saint helena, ascension and tristan da cunha":"SH","svalbard and jan mayen":"SJ","solomon islands":"SB","sierra leone":"SL","el salvador":"SV","san marino":"SM","somalia":"SO","saint pierre and miquelon":"PM","serbia":"RS","south sudan":"SS","sao tome and principe":"ST","suriname":"SR","slovakia":"SK","slovenia":"SI","sweden":"SE","eswatini":"SZ","sint maarten (dutch part)":"SX","seychelles":"SC","syrian arab republic":"SY","syria":"SY","turks and caicos islands":"TC","chad":"TD","togo":"TG","thailand":"TH","tajikistan":"TJ","tokelau":"TK","turkmenistan":"TM","timor-leste":"TL","tonga":"TO","trinidad and tobago":"TT","tunisia":"TN","türkiye":"TR","tuvalu":"TV","taiwan, province of china":"TW","taiwan":"TW","tanzania, united republic of":"TZ","tanzania":"TZ","uganda":"UG","ukraine":"UA","united states minor outlying islands":"UM","uruguay":"UY","united states":"US","uzbekistan":"UZ","holy see (vatican city state)":"VA","saint vincent and the grenadines":"VC","venezuela, bolivarian republic of":"VE","venezuela":"VE","virgin islands, british":"VG","virgin islands, u.s.":"VI","viet nam":"VN","vietnam":"VN","vanuatu":"VU","wallis and futuna":"WF","samoa":"WS","yemen":"YE","south africa":"ZA","zambia":"ZM","zimbabwe":"ZW","united states of america":"US","usa":"US","us":"US","uk":"GB","great britain":"GB","korea":"KR","russia":"RU","soviet union":"SU","ussr":"SU","czech republic":"CZ","czechoslovakia":"XC","east germany":"XG","west germany":"DE","yugoslavia":"YU","serbia and montenegro":"CS","macau":"MO","libyan arab jamahiriya":"LY","macedonia":"MK","palestinian territory":"PS","palestine":"PS","cote d'ivoire":"CI","ivory coast":"CI","micronesia":"FM","kyrgyz republic":"KG","netherlands antilles":"AN","turkey":"TR","cape verde":"CV","swaziland":"SZ","burma":"MM","holy see":"VA","vatican city":"VA","the netherlands":"NL","holland":"NL","republic of ireland":"IE","democratic republic of the congo":"CD"};
+  const OLD_COUNTRIES = { SU: 'União Soviética', XC: 'Tchecoslováquia', XG: 'Alemanha Oriental', YU: 'Iugoslávia', CS: 'Sérvia e Montenegro', AN: 'Antilhas Holandesas' };
 
   const main = document.getElementById('main');
   const nav = document.querySelector('.site-nav');
@@ -264,15 +268,33 @@
     if (session && /^\d+$/.test(id)) seerrCached(`/movie/${id}?language=${LANG}`, 20000, { memoryOnly: true }).catch(() => null);
   }
 
+  // Atenção: em /discover/movies, o "language" do Seerr filtra o idioma original do filme
+  // (os títulos já vêm no idioma configurado no Seerr). Nas outras rotas, é o idioma dos títulos.
   function listPath(key, page) {
     const list = LISTS[key];
-    const params = new URLSearchParams(Object.assign({ page: String(page || 1), language: LANG }, list.params || {}));
+    const display = list.path === '/discover/movies' ? {} : { language: LANG };
+    const params = new URLSearchParams(Object.assign({ page: String(page || 1) }, display, list.params || {}));
     return `${list.path}?${params}`;
   }
 
   function genrePath(id, page) {
-    return `/discover/movies?${new URLSearchParams({ page: String(page || 1), language: LANG, genre: String(id) })}`;
+    return `/discover/movies?${new URLSearchParams({ page: String(page || 1), genre: String(id) })}`;
   }
+
+  function countryCode(name) {
+    const text = String(name || '').trim();
+    if (!text) return '';
+    return COUNTRY_CODES[text.toLowerCase()] || (/^[A-Za-z]{2}$/.test(text) ? text.toUpperCase() : 'x:' + text);
+  }
+
+  function countryName(code) {
+    if (!code) return '';
+    if (code.startsWith('x:')) return code.slice(2);
+    return OLD_COUNTRIES[code] || intlName(code, 'region');
+  }
+
+  const decadeOf = (item) => (item.ProductionYear ? Math.floor(item.ProductionYear / 10) * 10 : 0);
+  const decadeLabel = (d) => (d >= 2000 ? `Anos ${d}` : `Anos ${String(d).slice(2)}`);
 
   const onlyMovies = (results) => (results || []).filter((r) => (r.mediaType || 'movie') === 'movie' && r.title);
 
@@ -304,7 +326,7 @@
   const LIB_FRESH = 120000; // depois de 2 minutos, atualiza por trás
   let libraryPending = null;
 
-  function libraryKey() { return session ? 'cusiflix-lib-' + session.userId : ''; }
+  function libraryKey() { return session ? 'cusiflix-lib-v2-' + session.userId : ''; }
 
   // Só o que a interface usa, para guardar no aparelho.
   function slimItem(item) {
@@ -315,6 +337,7 @@
       Id: item.Id, Name: item.Name, OriginalTitle: item.OriginalTitle, SortName: item.SortName,
       ProductionYear: item.ProductionYear, RunTimeTicks: item.RunTimeTicks, CommunityRating: item.CommunityRating,
       Genres: item.Genres || [], Overview: item.Overview, DateCreated: item.DateCreated,
+      ProductionLocations: item.ProductionLocations || [],
       ImageTags: item.ImageTags && item.ImageTags.Primary ? { Primary: item.ImageTags.Primary } : {},
       BackdropImageTags: (item.BackdropImageTags || []).slice(0, 1),
       ProviderIds: item.ProviderIds && item.ProviderIds.Tmdb ? { Tmdb: item.ProviderIds.Tmdb } : {},
@@ -330,10 +353,15 @@
     const byId = new Map();
     const byTmdb = new Map();
     const genreCount = new Map();
+    const countryCount = new Map();
+    const decadeCount = new Map();
     let size = 0;
     let minutes = 0;
     for (const item of items) {
       byId.set(normalizeId(item.Id), item);
+      item.cfCountries = unique((item.ProductionLocations || []).map(countryCode));
+      for (const c of item.cfCountries) countryCount.set(c, (countryCount.get(c) || 0) + 1);
+      if (decadeOf(item)) decadeCount.set(decadeOf(item), (decadeCount.get(decadeOf(item)) || 0) + 1);
       const tmdb = item.ProviderIds && (item.ProviderIds.Tmdb || item.ProviderIds.tmdb);
       if (tmdb) byTmdb.set(String(tmdb), item);
       for (const g of item.Genres || []) genreCount.set(g, (genreCount.get(g) || 0) + 1);
@@ -350,6 +378,8 @@
       signature: items.map((i) => `${i.Id}:${(i.UserData || {}).PlaybackPositionTicks || 0}:${(i.UserData || {}).Played ? 1 : 0}`).join('|'),
       pad: Math.max(3, String(items.length).length),
       genres: [...genreCount].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+      countries: [...countryCount].map(([code, count]) => ({ code, count, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, LANG)),
+      decades: [...decadeCount].map(([decade, count]) => ({ decade, count })).sort((a, b) => b.decade - a.decade),
       stats: { count: items.length, size, minutes }
     };
     return library;
@@ -363,7 +393,7 @@
         recursive: 'true',
         sortBy: 'DateCreated,SortName',
         sortOrder: 'Descending,Ascending',
-        fields: 'ProviderIds,Overview,Genres,DateCreated,MediaSources,OriginalTitle,SortName',
+        fields: 'ProviderIds,Overview,Genres,DateCreated,MediaSources,OriginalTitle,SortName,ProductionLocations',
         enableImageTypes: 'Primary,Backdrop',
         imageTypeLimit: '1',
         enableTotalRecordCount: 'false'
@@ -740,10 +770,7 @@
       .sort((a, b) => String((b.UserData || {}).LastPlayedDate || '').localeCompare(String((a.UserData || {}).LastPlayedDate || '')));
     nodes.push(row({ title: 'Continuar assistindo', kind: 'wide', items: resume.slice(0, 12).map(wideCard) }));
     nodes.push(row({ title: 'Chegaram à coleção', aside: 'Os mais recentes', more: '#/colecao', items: lib.items.slice(0, 20).map((i) => libraryPoster(i)) }));
-    nodes.push(row({
-      title: 'Em alta esta semana', aside: 'No catálogo', more: '#/catalogo/lista/alta', kind: 'rank',
-      load: async () => onlyMovies((await seerrCached(listPath('alta', 1))).results).slice(0, 10).map((r, i) => catalogPoster(r, { rank: i + 1 }))
-    }));
+    nodes.push(brazilRow(lib));
     if (lib.items.length >= 8) {
       // Até três gêneros da coleção, pulando os que repetiriam quase os mesmos filmes.
       const shown = new Set();
@@ -769,6 +796,26 @@
     main.replaceChildren(...nodes.filter(Boolean));
   }
 
+  // Primeiro os brasileiros que já estão na coleção, depois os do catálogo.
+  function brazilRow(lib) {
+    const local = lib.items.filter((i) => (i.cfCountries || []).includes('BR'));
+    return row({
+      title: 'Filmes brasileiros',
+      aside: local.length ? `${local.length} na coleção` : 'No catálogo',
+      more: local.length ? '#/colecao?pais=BR' : '#/catalogo/lista/brasileiros',
+      load: async () => {
+        let remote = [];
+        try {
+          remote = onlyMovies((await seerrCached(listPath('brasileiros', 1))).results)
+            .filter((r) => !libraryItemFor(r.id, r.mediaInfo && r.mediaInfo.jellyfinMediaId));
+        } catch (error) {
+          if (!local.length) throw error;
+        }
+        return local.slice(0, 20).map((i) => libraryPoster(i)).concat(remote.map((r) => catalogPoster(r))).slice(0, 30);
+      }
+    });
+  }
+
   function shuffleByDay(list) {
     const d = new Date();
     let seed = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate();
@@ -790,6 +837,14 @@
     tamanho: { label: 'Tamanho', fn: (a, b) => ((fileInfo(b) || {}).size || 0) - ((fileInfo(a) || {}).size || 0) }
   };
 
+  function selectField(label, options, value, onChange) {
+    const input = el('select', { class: 'cf-select', 'aria-label': label },
+      options.map(([v, text]) => el('option', { value: v, text })));
+    input.value = options.some(([v]) => v === value) ? value : options[0][0];
+    input.addEventListener('change', () => onChange(input.value));
+    return { input, node: el('label', { class: 'cf-sort' }, label, input) };
+  }
+
   async function showCollection(token, arg, query) {
     renderChrome('colecao');
     setPage('Coleção', pageHead('Minha coleção'), loading());
@@ -801,49 +856,86 @@
     }
     if (token !== viewToken) return;
 
-    const genre = arg ? decodeURIComponent(arg) : '';
-    let sortKey = 'recentes';
-    try { sortKey = localStorage.getItem('cusiflix-sort') || 'recentes'; } catch (e) {}
-    if (!SORTS[sortKey]) sortKey = 'recentes';
-    let unseenOnly = query.has('naovistos');
+    let savedSort = 'recentes';
+    try { savedSort = localStorage.getItem('cusiflix-sort') || 'recentes'; } catch (e) {}
+    const state = {
+      genre: arg ? decodeURIComponent(arg) : '',
+      country: query.get('pais') || '',
+      decade: query.get('decada') || '',
+      unseen: query.has('naovistos'),
+      sort: SORTS[savedSort] ? savedSort : 'recentes'
+    };
+    if (!lib.countries.some((c) => c.code === state.country)) state.country = '';
+    if (!lib.decades.some((d) => String(d.decade) === state.decade)) state.decade = '';
 
     const s = lib.stats;
     const stats = [`${num(s.count)} ${s.count === 1 ? 'filme' : 'filmes'}`, sizeText(s.size), s.minutes ? `${num(s.minutes / 60)} horas de cinema` : ''].filter(Boolean).join(' · ');
 
-    const chips = el('div', { class: 'cf-chips', role: 'group', 'aria-label': 'Filtrar por gênero' },
-      [{ name: '' }].concat(lib.genres.slice(0, 14)).map((g) => el('a', {
-        class: 'cf-chip', href: g.name ? '#/colecao/' + encodeURIComponent(g.name) : '#/colecao',
-        'aria-current': g.name === genre ? 'true' : null, text: g.name || 'Todos'
-      })));
-    const sort = el('select', { class: 'cf-select', 'aria-label': 'Ordenar' },
-      Object.entries(SORTS).map(([key, s2]) => el('option', { value: key, text: s2.label })));
-    sort.value = sortKey;
+    const chips = el('div', { class: 'cf-chips', role: 'group', 'aria-label': 'Gênero' });
+    const country = selectField('País',
+      [['', 'Todos']].concat(lib.countries.map((c) => [c.code, `${c.name} (${c.count})`])),
+      state.country, (v) => { state.country = v; update(); });
+    const decade = selectField('Década',
+      [['', 'Todas']].concat(lib.decades.map((d) => [String(d.decade), `${decadeLabel(d.decade)} (${d.count})`])),
+      state.decade, (v) => { state.decade = v; update(); });
+    const sort = selectField('Ordem', Object.entries(SORTS).map(([key, x]) => [key, x.label]), state.sort, (v) => {
+      state.sort = v;
+      try { localStorage.setItem('cusiflix-sort', v); } catch (e) {}
+      update();
+    });
     const unseen = el('input', { type: 'checkbox' });
-    unseen.checked = unseenOnly;
+    unseen.checked = state.unseen;
+    unseen.addEventListener('change', () => { state.unseen = unseen.checked; update(); });
+    const summary = el('div', { class: 'cf-summary', 'aria-live': 'polite' });
     const list = el('div');
 
-    function draw() {
-      const items = lib.items
-        .filter((i) => !genre || (i.Genres || []).includes(genre))
-        .filter((i) => !unseenOnly || !(i.UserData && i.UserData.Played))
-        .sort(SORTS[sortKey].fn);
-      list.replaceChildren(items.length ? grid(items.map((i) => libraryPoster(i))) : el('p', { class: 'cf-empty', text: 'Nenhum filme aqui.' }));
-    }
-    sort.addEventListener('change', () => {
-      sortKey = sort.value;
-      try { localStorage.setItem('cusiflix-sort', sortKey); } catch (e) {}
-      draw();
-    });
-    unseen.addEventListener('change', () => { unseenOnly = unseen.checked; draw(); });
+    function update() {
+      // Mantém o endereço em dia (dá para salvar ou voltar), sem recarregar a página.
+      const q = new URLSearchParams();
+      if (state.country) q.set('pais', state.country);
+      if (state.decade) q.set('decada', state.decade);
+      if (state.unseen) q.set('naovistos', '1');
+      const hash = '#/colecao' + (state.genre ? '/' + encodeURIComponent(state.genre) : '') + (String(q) ? '?' + q : '');
+      if (location.hash !== hash) history.replaceState(null, '', hash);
 
-    setPage(genre ? `${genre} · Coleção` : 'Coleção',
-      pageHead(genre || 'Minha coleção', stats),
-      el('div', { class: 'cf-toolbar' }, chips,
+      chips.replaceChildren(...[{ name: '' }].concat(lib.genres.slice(0, 16)).map((g) => el('button', {
+        type: 'button', class: 'cf-chip', 'aria-pressed': String(g.name === state.genre), text: g.name || 'Todos os gêneros',
+        onclick: () => { state.genre = g.name; update(); }
+      })));
+
+      const items = lib.items.filter((i) =>
+        (!state.genre || (i.Genres || []).includes(state.genre)) &&
+        (!state.country || (i.cfCountries || []).includes(state.country)) &&
+        (!state.decade || String(decadeOf(i)) === state.decade) &&
+        (!state.unseen || !(i.UserData && i.UserData.Played))).sort(SORTS[state.sort].fn);
+
+      const active = [state.genre, countryName(state.country), state.decade ? decadeLabel(Number(state.decade)) : '', state.unseen ? 'Não vistos' : ''].filter(Boolean);
+      summary.replaceChildren(
+        el('span', { text: `${num(items.length)} ${items.length === 1 ? 'filme' : 'filmes'}` + (active.length ? ' · ' + active.join(' · ') : '') }),
+        active.length ? el('button', {
+          type: 'button', class: 'cf-clear', text: 'Limpar filtros',
+          onclick: () => {
+            Object.assign(state, { genre: '', country: '', decade: '', unseen: false });
+            country.input.value = '';
+            decade.input.value = '';
+            unseen.checked = false;
+            update();
+          }
+        }) : null);
+      list.replaceChildren(items.length ? grid(items.map((i) => libraryPoster(i))) : el('p', { class: 'cf-empty', text: 'Nenhum filme com esses filtros.' }));
+      document.title = (active.length ? active.join(' · ') + ' · ' : '') + 'Coleção · cusiflix';
+    }
+
+    setPage('Coleção',
+      pageHead('Minha coleção', stats),
+      el('div', { class: 'cf-filters' },
+        chips,
         el('div', { class: 'cf-toolbar-end' },
-          el('label', { class: 'cf-check' }, unseen, 'Só não vistos'),
-          el('label', { class: 'cf-sort' }, 'Ordem', sort))),
+          country.node, decade.node, sort.node,
+          el('label', { class: 'cf-check' }, unseen, 'Só não vistos'))),
+      summary,
       list);
-    draw();
+    update();
   }
 
   /* ---------- catálogo ---------- */
@@ -867,7 +959,7 @@
       row({ title: LISTS.alta.title, aside: LISTS.alta.aside, more: '#/catalogo/lista/alta', kind: 'rank', eager: true,
         load: async () => onlyMovies((await seerrCached(listPath('alta', 1))).results).slice(0, 10).map((r, i) => catalogPoster(r, { rank: i + 1 })) })
     ];
-    for (const key of ['populares', 'breve', 'aclamados']) {
+    for (const key of ['brasileiros', 'populares', 'breve', 'aclamados']) {
       rows.push(row({ title: LISTS[key].title, aside: LISTS[key].aside, more: '#/catalogo/lista/' + key,
         load: async () => onlyMovies((await seerrCached(listPath(key, 1))).results).map((r) => catalogPoster(r)) }));
     }
@@ -1028,7 +1120,7 @@
       directors: people.filter((p) => p.Type === 'Director').map((p) => p.Name),
       writers: people.filter((p) => p.Type === 'Writer').map((p) => p.Name),
       source: [], photography: [], music: [],
-      countries: item.ProductionLocations || [],
+      countries: unique((item.ProductionLocations || []).map((n) => countryName(countryCode(n)))),
       language: '',
       release: item.PremiereDate,
       cast: people.filter((p) => p.Type === 'Actor').slice(0, 16).map((p) => ({
