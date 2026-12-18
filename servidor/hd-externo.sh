@@ -171,18 +171,20 @@ echo "Seerr"
 if [ -z "$KEY" ] || [ "$(seerr "$SEERR/api/v1/settings/radarr")" != 200 ]; then
   falha "não consegui falar com o Seerr em $SEERR"
 else
-  python3 - "$TMP/out" "$MOVIES" "$TMP/seerr-new.json" <<'PY'
+  python3 - "$TMP/out" "$MOVIES" "$TMP/seerr-new.json" > "$TMP/seerr-id" <<'PY'
 import json, sys
 servers = json.load(open(sys.argv[1]))
 pick = [s for s in servers if s.get("isDefault") and not s.get("is4k")] or [s for s in servers if not s.get("is4k")] or servers
 if pick:
-    pick[0]["activeDirectory"] = sys.argv[2]
-    json.dump(pick[0], open(sys.argv[3], "w"))
+    server = dict(pick[0])
+    print(server.pop("id"))  # o id vai no endereço; no corpo o Seerr recusa
+    server["activeDirectory"] = sys.argv[2]
+    json.dump(server, open(sys.argv[3], "w"))
 PY
   if [ ! -s "$TMP/seerr-new.json" ]; then
     falha "o Seerr não tem nenhum Radarr configurado"
   else
-    RID=$(json "$TMP/seerr-new.json" 'd["id"]')
+    RID=$(cat "$TMP/seerr-id")
     code=$(seerr -X PUT --data @"$TMP/seerr-new.json" "$SEERR/api/v1/settings/radarr/$RID")
     if [ "$code" = 200 ]; then ok "pedidos novos vão para $MOVIES"
     else falha "o Seerr recusou a mudança (HTTP $code): $(head -c 300 "$TMP/out")"; fi
