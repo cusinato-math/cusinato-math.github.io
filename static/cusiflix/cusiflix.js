@@ -66,6 +66,179 @@
   }
 
   function notice(text, kind) { return el('p', { class: 'cf-notice' + (kind ? ' ' + kind : ''), text }); }
+
+  /* ---------- luz do filme ----------
+     A página pega as cores do filme em destaque: o fundo, os textos e uma luz difusa atrás de tudo.
+     Para os filmes do Jellyfin as cores vêm do "blurhash" que ele já manda; para os do catálogo,
+     de uma cópia pequena da imagem do TMDB. Sem cores, continua a luz do último filme. */
+  const LIGHT_KEY = 'cusiflix-light';
+  const root = document.documentElement;
+  const ambient = el('div', { class: 'cf-ambient', 'aria-hidden': 'true' }, el('canvas'), el('canvas'));
+  const glass = ambient.querySelectorAll('canvas');
+  document.body.prepend(ambient);
+  const light = { key: null, shown: null, pic: null, front: -1 };
+
+  const B83 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz#$%*+,-.:;=?@[]^_{|}~';
+  function b83(text, from, to) {
+    let value = 0;
+    for (let i = from; i < to; i++) {
+      const digit = B83.indexOf(text[i]);
+      if (digit < 0) throw new Error('blurhash');
+      value = value * 83 + digit;
+    }
+    return value;
+  }
+  const toLinear = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const toByte = (v) => { v = Math.min(1, Math.max(0, v)); return Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)); };
+  function oklab(r, g, b) {
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+  }
+  function linearRgb(L, a, b) {
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+    const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+    const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  }
+
+  // Imagem pequena em OKLab + o tom dominante (as partes mais coloridas pesam mais).
+  function lightPicture(w, h, rgb) {
+    const lab = new Float32Array(w * h * 3);
+    let A = 0, B = 0, W = 0;
+    for (let i = 0; i < w * h; i++) {
+      const [L, a, b] = oklab(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
+      lab[i * 3] = L; lab[i * 3 + 1] = a; lab[i * 3 + 2] = b;
+      const weight = a * a + b * b;
+      A += weight * a; B += weight * b; W += weight;
+    }
+    const hue = W ? (Math.atan2(B, A) * 180 / Math.PI + 360) % 360 : 262;
+    const chroma = W ? Math.hypot(A / W, B / W) : 0;
+    return { w, h, lab, hue, chroma };
+  }
+
+  function fromBlurHash(hash) {
+    const size = b83(hash, 0, 1);
+    const nx = (size % 9) + 1;
+    const ny = Math.floor(size / 9) + 1;
+    if (hash.length !== 4 + 2 * nx * ny) throw new Error('blurhash');
+    const maxAc = (b83(hash, 1, 2) + 1) / 166;
+    const dc = b83(hash, 2, 6);
+    const colors = [[toLinear(dc >> 16), toLinear((dc >> 8) & 255), toLinear(dc & 255)]];
+    for (let i = 1; i < nx * ny; i++) {
+      const v = b83(hash, 4 + i * 2, 6 + i * 2);
+      colors.push([Math.floor(v / 361), Math.floor(v / 19) % 19, v % 19].map((q) => {
+        const x = (q - 9) / 9;
+        return Math.sign(x) * x * x * maxAc;
+      }));
+    }
+    const w = 32, h = 18;
+    const rgb = new Float32Array(w * h * 3);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let r = 0, g = 0, b = 0;
+        for (let j = 0; j < ny; j++) {
+          for (let i = 0; i < nx; i++) {
+            const basis = Math.cos(Math.PI * x * i / w) * Math.cos(Math.PI * y * j / h);
+            const c = colors[i + j * nx];
+            r += c[0] * basis; g += c[1] * basis; b += c[2] * basis;
+          }
+        }
+        const k = (y * w + x) * 3;
+        rgb[k] = Math.max(0, r); rgb[k + 1] = Math.max(0, g); rgb[k + 2] = Math.max(0, b);
+      }
+    }
+    return lightPicture(w, h, rgb);
+  }
+
+  function fromImage(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const big = el('canvas', { width: 48, height: 27 });
+          big.getContext('2d').drawImage(img, 0, 0, 48, 27);
+          const small = el('canvas', { width: 12, height: 7 });
+          const ctx = small.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(big, 0, 0, 12, 7);
+          const data = ctx.getImageData(0, 0, 12, 7).data; // falha se o servidor não deixar ler a imagem
+          const rgb = new Float32Array(12 * 7 * 3);
+          for (let i = 0; i < 12 * 7; i++) for (let k = 0; k < 3; k++) rgb[i * 3 + k] = toLinear(data[i * 4 + k]);
+          resolve(lightPicture(12, 7, rgb));
+        } catch (error) { reject(error); }
+      };
+      img.onerror = () => reject(new Error('imagem'));
+      img.src = url;
+    });
+  }
+
+  // No escuro a luz fica entre 12% e 38% de claridade; no claro, entre 90% e 97%: o texto continua legível.
+  function paintLight(canvas, pic) {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    canvas.width = pic.w; canvas.height = pic.h;
+    const ctx = canvas.getContext('2d');
+    const out = ctx.createImageData(pic.w, pic.h);
+    for (let i = 0; i < pic.w * pic.h; i++) {
+      const L = pic.lab[i * 3], a = pic.lab[i * 3 + 1], b = pic.lab[i * 3 + 2];
+      const c = Math.hypot(a, b);
+      const L2 = dark ? 0.12 + L * 0.26 : 0.9 + L * 0.07;
+      const c2 = dark ? Math.min(c * 1.1, 0.11) : Math.min(c * 0.55, 0.05);
+      const f = c ? c2 / c : 0;
+      const rgb = linearRgb(L2, a * f, b * f);
+      out.data[i * 4] = toByte(rgb[0]); out.data[i * 4 + 1] = toByte(rgb[1]); out.data[i * 4 + 2] = toByte(rgb[2]); out.data[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(out, 0, 0);
+  }
+
+  function showLight(pic) {
+    light.pic = pic;
+    root.style.setProperty('--cf-h', pic.hue.toFixed(1));
+    root.style.setProperty('--cf-c', pic.chroma.toFixed(3));
+    const next = light.front === 0 ? 1 : 0;
+    paintLight(glass[next], pic);
+    glass[next].classList.add('on');
+    if (light.front >= 0) glass[light.front].classList.remove('on');
+    light.front = next;
+  }
+
+  function setLight(source) {
+    if (!source || source.key === light.key) return;
+    const key = source.key;
+    light.key = key;
+    const job = source.hash ? Promise.resolve().then(() => fromBlurHash(source.hash)) : fromImage(source.url);
+    job.then((pic) => {
+      if (light.key !== key) return;
+      light.shown = key;
+      showLight(pic);
+      try { sessionStorage.setItem(LIGHT_KEY, JSON.stringify({ key, hash: source.hash, url: source.url, h: +pic.hue.toFixed(1), c: +pic.chroma.toFixed(3) })); } catch (e) { /* sem guardar */ }
+    }).catch(() => { if (light.key === key) light.key = light.shown; });
+  }
+
+  function blurOf(item) {
+    if (!item) return null;
+    if (item.Blur) return item.Blur;
+    const hashes = item.ImageBlurHashes || {};
+    for (const type of ['Backdrop', 'Primary']) {
+      const list = hashes[type];
+      if (list) { const first = Object.values(list)[0]; if (first) return first; }
+    }
+    return null;
+  }
+  function lightOf(item) { const hash = blurOf(item); return hash ? { key: hash, hash } : null; }
+
+  // Ao trocar o tema, a luz é refeita com a claridade certa.
+  new MutationObserver(() => { if (light.pic && light.front >= 0) paintLight(glass[light.front], light.pic); })
+    .observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(LIGHT_KEY) || 'null');
+    if (saved && (saved.hash || saved.url)) setLight({ key: saved.key, hash: saved.hash, url: saved.url });
+  } catch (e) { /* começa com a luz padrão */ }
   function picture(src, alt, cls, eager) {
     if (!src) return null;
     return el('img', eager
@@ -326,7 +499,7 @@
   const LIB_FRESH = 120000; // depois de 2 minutos, atualiza por trás
   let libraryPending = null;
 
-  function libraryKey() { return session ? 'cusiflix-lib-v2-' + session.userId : ''; }
+  function libraryKey() { return session ? 'cusiflix-lib-v3-' + session.userId : ''; }
 
   // Só o que a interface usa, para guardar no aparelho.
   function slimItem(item) {
@@ -340,6 +513,7 @@
       ProductionLocations: item.ProductionLocations || [],
       ImageTags: item.ImageTags && item.ImageTags.Primary ? { Primary: item.ImageTags.Primary } : {},
       BackdropImageTags: (item.BackdropImageTags || []).slice(0, 1),
+      Blur: blurOf(item),
       ProviderIds: item.ProviderIds && item.ProviderIds.Tmdb ? { Tmdb: item.ProviderIds.Tmdb } : {},
       UserData: { Played: !!ud.Played, PlaybackPositionTicks: ud.PlaybackPositionTicks || 0, PlayedPercentage: ud.PlayedPercentage || 0, LastPlayedDate: ud.LastPlayedDate },
       MediaSources: source ? [{
@@ -638,6 +812,7 @@
   }
 
   function homeHero(token, item) {
+    setLight(lightOf(item));
     const byline = el('p', { class: 'cf-byline' });
     const facts = [item.ProductionYear, minutesText((item.RunTimeTicks || 0) / 6e8), (item.Genres || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
     const node = el('section', { class: 'cf-hero' },
@@ -921,7 +1096,7 @@
             unseen.checked = false;
             update();
           }
-        }) : null);
+        }) : '');
       list.replaceChildren(items.length ? grid(items.map((i) => libraryPoster(i))) : el('p', { class: 'cf-empty', text: 'Nenhum filme com esses filtros.' }));
       document.title = (active.length ? active.join(' · ') + ' · ' : '') + 'Coleção · cusiflix';
     }
@@ -1086,6 +1261,7 @@
       overview: m.overview || (item && item.Overview),
       poster: m.posterPath ? TMDB + 'w500' + m.posterPath : jfImage(item, 'Primary', { w: 320 }),
       backdrop: m.backdropPath ? TMDB + (window.innerWidth * DPR > 1400 ? 'original' : 'w1280') + m.backdropPath : jfImage(item, 'Backdrop', { w: window.innerWidth }),
+      backdropSmall: m.backdropPath ? TMDB + 'w300' + m.backdropPath : null,
       rating: m.voteAverage,
       directors: byJob(['Director']),
       writers: byJob(['Screenplay', 'Writer']),
@@ -1183,6 +1359,7 @@
 
   function renderFilm(token, m, extra) {
     clearTimeout(refreshTimer);
+    setLight(lightOf(m.item) || (m.backdropSmall ? { key: m.backdropSmall, url: m.backdropSmall } : null));
     document.title = m.title + ' · cusiflix';
     const item = m.item;
     const file = fileInfo(item);

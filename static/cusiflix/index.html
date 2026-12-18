@@ -15,17 +15,25 @@
   <link rel="preconnect" href="https://pedro1.tailfeff7d.ts.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/editorial.css?v=9">
-  <link rel="stylesheet" href="cusiflix.css?v=6">
+  <link rel="stylesheet" href="cusiflix.css?v=7">
   <script>
     (function () {
       var choice;
       try { choice = localStorage.getItem('pc-theme'); } catch (e) {}
       var preferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', choice === 'dark' || choice === 'light' ? choice : preferred);
+      // A cor do último filme visto, antes de desenhar a página.
+      try {
+        var lit = JSON.parse(sessionStorage.getItem('cusiflix-light') || 'null');
+        if (lit && typeof lit.h === 'number' && typeof lit.c === 'number') {
+          document.documentElement.style.setProperty('--cf-h', String(lit.h));
+          document.documentElement.style.setProperty('--cf-c', String(lit.c));
+        }
+      } catch (e) {}
     })();
   </script>
   <script defer src="/js/editorial.js?v=6"></script>
-  <script defer src="cusiflix.js?v=7"></script>
+  <script defer src="cusiflix.js?v=8"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Pular para o conteúdo</a>
