@@ -1,6 +1,7 @@
 # cusiflix: porta de entrada do notebook.
 # O Tailscale Funnel manda tudo para cá (127.0.0.1:8090).
 #   /seerr/...  -> Seerr, só para quem tem login válido no Jellyfin
+#                  (excluir filme: só administrador do Jellyfin)
 #   o resto     -> Jellyfin, como antes
 {
 	auto_https off
@@ -28,7 +29,7 @@
 	handle /seerr/* {
 		header Access-Control-Allow-Origin "https://cusinato.mat.br"
 		header Access-Control-Allow-Headers "Authorization, Content-Type"
-		header Access-Control-Allow-Methods "GET, POST, OPTIONS"
+		header Access-Control-Allow-Methods "GET, POST, DELETE, OPTIONS"
 		header Access-Control-Max-Age "600"
 		header Vary Origin
 
@@ -51,6 +52,20 @@
 			path /seerr/api/v1/request
 		}
 		handle @pedido {
+			import seerr
+		}
+
+		# Excluir filme: tira do Radarr (com os arquivos) e do Seerr.
+		# Antes, confere que o login é de um administrador do Jellyfin (/System/Logs só responde a eles).
+		@excluir {
+			method DELETE
+			path_regexp ^/seerr/api/v1/media/[0-9]+(/file)?$
+		}
+		handle @excluir {
+			forward_auth 127.0.0.1:8096 {
+				uri /System/Logs
+				header_up -Origin
+			}
 			import seerr
 		}
 

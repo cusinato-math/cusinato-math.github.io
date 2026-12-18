@@ -852,9 +852,14 @@
     }
   }
 
+  let flash = null; // aviso que aparece na próxima página (ex.: filme excluído)
   function setPage(title, ...nodes) {
     document.title = title ? `${title} · cusiflix` : 'cusiflix';
     main.replaceChildren(...nodes.filter(Boolean));
+    if (flash && !main.querySelector('.cf-loading')) {
+      main.prepend(notice(flash, 'ok'));
+      flash = null;
+    }
   }
 
   function pageHead(title, aside, extra) {
@@ -890,7 +895,8 @@
             token: data.AccessToken,
             userId: data.User.Id,
             name: data.User.Name,
-            canDownload: policy.EnableContentDownloading !== false
+            canDownload: policy.EnableContentDownloading !== false,
+            canDelete: deletionAllowed(policy)
           }, remember.checked);
           pass.value = '';
           if (!location.hash || location.hash === '#/login') location.hash = '#/';
@@ -1274,6 +1280,7 @@
       collection: m.collection && m.collection.name,
       cast: ((m.credits && m.credits.cast) || []).slice(0, 16).map((c) => ({ name: c.name, role: c.character, img: c.profilePath ? TMDB + 'w185' + c.profilePath : null })),
       trailer: pickTrailer(m.relatedVideos),
+      source: 'seerr',
       tmdbId: m.id,
       mediaInfo: m.mediaInfo || null,
       item
@@ -1304,6 +1311,7 @@
         img: p.PrimaryImageTag ? `${SERVER}/Items/${p.Id}/Images/Primary?maxHeight=280&quality=85&tag=${p.PrimaryImageTag}` : null
       })),
       trailer: null,
+      source: 'jellyfin',
       tmdbId: item.ProviderIds && item.ProviderIds.Tmdb,
       mediaInfo: null,
       item
@@ -1381,6 +1389,13 @@
     }
     if (m.trailer) {
       actions.append(el('button', { class: 'cf-btn secondary', type: 'button', text: 'Trailer', onclick: () => openTrailer(m.trailer.key, m.title) }));
+    }
+    if (item) {
+      canDelete().then((yes) => {
+        if (yes && token === viewToken) {
+          actions.append(el('button', { class: 'cf-delete', type: 'button', text: 'Excluir filme', onclick: () => confirmDelete(m, item) }));
+        }
+      });
     }
 
     const eyebrow = item
@@ -1491,6 +1506,120 @@
     });
     actions.append(button);
     status.append(el('p', { class: 'cf-hint', text: 'O pedido vai para o Seerr, que manda o Radarr procurar e baixar.' }));
+  }
+
+  /* ---------- excluir filme ----------
+     1. Seerr pede ao Radarr para tirar o filme e apagar os arquivos (assim ele não baixa de novo);
+     2. o Jellyfin tira o filme da biblioteca e apaga o que sobrou;
+     3. o Seerr esquece o filme, que volta a poder ser pedido.
+     Cada passo aceita "já não existe", então dá para tentar de novo se algo falhar no meio. */
+  function deletionAllowed(policy) {
+    return !!(policy && policy.IsAdministrator &&
+      (policy.EnableContentDeletion || (policy.EnableContentDeletionFromFolders || []).length));
+  }
+
+  let deleteCheck = null;
+  function canDelete() {
+    if (!session) return Promise.resolve(false);
+    if (typeof session.canDelete === 'boolean') return Promise.resolve(session.canDelete);
+    // Login feito antes desta versão: pergunta uma vez ao Jellyfin.
+    if (!deleteCheck) {
+      deleteCheck = jf('/Users/Me').then((me) => {
+        let remember = false;
+        try { remember = !!localStorage.getItem(SESSION_KEY); } catch (e) { /* */ }
+        saveSession(Object.assign({}, session, { canDelete: deletionAllowed(me && me.Policy) }), remember);
+        return session.canDelete;
+      }).catch(() => false).finally(() => { deleteCheck = null; });
+    }
+    return deleteCheck;
+  }
+
+  const gone = (error) => { if (error.status !== 404) throw error; };
+
+  async function seerrDelete(path) {
+    try {
+      await request(SEERR, path, { method: 'DELETE', noLogout: true });
+    } catch (error) {
+      if (error.status === 403) {
+        throw new ApiError(403, 'O notebook recusou a exclusão. Rode de novo o instalar.sh no notebook (a exclusão precisa da versão nova dele) e tente outra vez.');
+      }
+      if (error.status === 0 || error.status === 502 || error.status === 503) {
+        throw new ApiError(error.status, 'O catálogo (Seerr) não respondeu. Sem ele, o Radarr baixaria o filme de novo; tente daqui a pouco.');
+      }
+      throw error;
+    }
+  }
+
+  async function deleteFilm(m, item) {
+    if (m.tmdbId && m.source !== 'seerr') {
+      throw new ApiError('seerr', 'O catálogo (Seerr) não respondeu. Sem ele, o Radarr baixaria o filme de novo; tente daqui a pouco.');
+    }
+    const mediaId = m.mediaInfo && m.mediaInfo.id;
+    if (mediaId) await seerrDelete(`/media/${mediaId}/file`).catch(gone);
+    try {
+      await jf(`/Items/${encodeURIComponent(item.Id)}`, { method: 'DELETE', noLogout: true });
+    } catch (error) {
+      if (error.status === 401) {
+        await jf('/Users/Me'); // se a sessão expirou, isso leva ao login
+        throw new ApiError(401, 'Sua conta do Jellyfin não tem permissão para apagar filmes.');
+      }
+      gone(error);
+    }
+    if (mediaId) await seerrDelete(`/media/${mediaId}`).catch(gone);
+  }
+
+  function forgetFilm(item) {
+    if (library) {
+      const items = library.items.filter((i) => normalizeId(i.Id) !== normalizeId(item.Id));
+      buildLibrary(items, library.fetched);
+      try { localStorage.setItem(libraryKey(), JSON.stringify({ time: library.fetched, items })); } catch (e) { /* */ }
+    }
+    // Listas do catálogo marcam o que está na coleção: busca de novo.
+    cache.clear();
+    try { Object.keys(localStorage).filter((k) => k.startsWith(STORE)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* */ }
+  }
+
+  function confirmDelete(m, item) {
+    const file = fileInfo(item);
+    const what = file && file.size ? `O arquivo (${sizeText(file.size)}) é apagado do notebook` : 'O arquivo é apagado do notebook';
+    const status = el('p', { class: 'cf-dialog-status', 'aria-live': 'polite' });
+    const cancel = el('button', { type: 'button', class: 'cf-btn secondary', text: 'Cancelar' });
+    const confirm = el('button', { type: 'button', class: 'cf-btn cf-btn-danger', text: 'Excluir filme' });
+    const dialog = el('dialog', { class: 'cf-dialog', 'aria-labelledby': 'cf-dialog-title', 'aria-describedby': 'cf-dialog-text' },
+      el('h2', { id: 'cf-dialog-title', text: `Excluir “${m.title}”?` }),
+      el('p', { id: 'cf-dialog-text', text: `${what} e o filme sai do cusiflix e do Jellyfin. Não dá para desfazer.` }),
+      status,
+      el('div', { class: 'cf-dialog-actions' }, cancel, confirm));
+    let busy = false;
+    cancel.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('cancel', (event) => { if (busy) event.preventDefault(); });
+    dialog.addEventListener('click', (event) => { if (event.target === dialog && !busy) dialog.close(); });
+    dialog.addEventListener('close', () => dialog.remove());
+    confirm.addEventListener('click', async () => {
+      busy = true;
+      cancel.disabled = confirm.disabled = true;
+      status.className = 'cf-dialog-status';
+      status.textContent = 'Excluindo…';
+      try {
+        await deleteFilm(m, item);
+        busy = false;
+        dialog.close();
+        forgetFilm(item);
+        flash = `“${m.title}” foi excluído do notebook e do cusiflix.`;
+        if (location.hash === '#/colecao') route(); else location.hash = '#/colecao';
+      } catch (error) {
+        busy = false;
+        if (!session) { dialog.close(); return; } // sessão expirou: já foi para o login
+        status.className = 'cf-dialog-status error';
+        status.textContent = error.message || 'Não consegui excluir o filme.';
+        cancel.disabled = confirm.disabled = false;
+        cancel.textContent = 'Fechar';
+        confirm.textContent = 'Tentar de novo';
+      }
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    cancel.focus();
   }
 
   /* ---------- trailer ---------- */
