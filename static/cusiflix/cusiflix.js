@@ -1544,6 +1544,9 @@
         throw new ApiError(403, 'O notebook recusou a exclusão. Rode de novo o instalar.sh no notebook (a exclusão precisa da versão nova dele) e tente outra vez.');
       }
       if (error.status === 0 || error.status === 502 || error.status === 503) {
+        // Se o Seerr responde a leituras mas a exclusão nem chega, o notebook ainda está com o Caddy antigo.
+        const alive = await request(SEERR, '/search?query=a&page=1&language=pt-BR', { noLogout: true }).then(() => true, () => false);
+        if (alive) throw new ApiError('caddy', 'O notebook ainda não aceita exclusões. Rode no notebook o comando que atualiza o Caddy (a configuração do Caddyfile) e tente de novo.');
         throw new ApiError(error.status, 'O catálogo (Seerr) não respondeu. Sem ele, o Radarr baixaria o filme de novo; tente daqui a pouco.');
       }
       throw error;
