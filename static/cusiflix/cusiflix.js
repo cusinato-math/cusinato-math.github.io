@@ -62,8 +62,11 @@
   }
 
   function notice(text, kind) { return el('p', { class: 'cf-notice' + (kind ? ' ' + kind : ''), text }); }
-  function picture(src, alt, cls) {
-    return src ? el('img', { src, alt: alt || '', class: cls, loading: 'lazy', decoding: 'async' }) : null;
+  function picture(src, alt, cls, eager) {
+    if (!src) return null;
+    return el('img', eager
+      ? { src, alt: alt || '', class: cls, fetchpriority: 'high', decoding: 'async' }
+      : { src, alt: alt || '', class: cls, loading: 'lazy', decoding: 'async' });
   }
 
   /* ---------- formatting ---------- */
@@ -123,7 +126,11 @@
   }
 
   function clearSession() {
-    try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    try {
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+      Object.keys(localStorage).filter((k) => k.startsWith('cusiflix-lib-') || k.startsWith('cusiflix-seerr:')).forEach((k) => localStorage.removeItem(k));
+    } catch (e) {}
     session = null;
     library = null;
     seerrState = 'unknown';
@@ -216,14 +223,45 @@
     }
   }
 
-  // Lists change slowly: keep them for a few minutes while browsing.
-  function seerrCached(path, ttl) {
+  // Listas mudam devagar: ficam guardadas no aparelho. O que já está guardado aparece na hora,
+  // e uma cópia nova é buscada por trás quando passa do prazo.
+  const STORE = 'cusiflix-seerr:';
+  function storeSeerr(path, data) {
+    const value = JSON.stringify({ time: Date.now(), data });
+    try { localStorage.setItem(STORE + path, value); } catch (e) {
+      try {
+        Object.keys(localStorage).filter((k) => k.startsWith(STORE)).forEach((k) => localStorage.removeItem(k));
+        localStorage.setItem(STORE + path, value);
+      } catch (e2) { /* sem espaço: tudo bem */ }
+    }
+  }
+
+  function seerrCached(path, ttl, opts) {
+    const life = ttl || 600000;
+    const memoryOnly = !!(opts && opts.memoryOnly);
     const hit = cache.get(path);
-    if (hit && Date.now() - hit.time < (ttl || 300000)) return hit.promise;
-    const promise = seerr(path);
-    cache.set(path, { time: Date.now(), promise });
-    promise.catch(() => cache.delete(path));
-    return promise;
+    if (hit && Date.now() - hit.time < life) return hit.promise;
+    let stored = null;
+    if (!memoryOnly) {
+      try { stored = JSON.parse(localStorage.getItem(STORE + path) || 'null'); } catch (e) { stored = null; }
+      if (stored && Date.now() - stored.time < life) {
+        const promise = Promise.resolve(stored.data);
+        cache.set(path, { time: stored.time, promise });
+        return promise;
+      }
+    }
+    const fresh = seerr(path).then((data) => { if (!memoryOnly) storeSeerr(path, data); return data; });
+    cache.set(path, { time: Date.now(), promise: fresh });
+    fresh.catch(() => cache.delete(path));
+    if (stored && Date.now() - stored.time < 7 * 864e5) {
+      fresh.catch(() => null);
+      return Promise.resolve(stored.data);
+    }
+    return fresh;
+  }
+
+  function prefetchMovie(id) {
+    if (session && /^\d+$/.test(id)) seerrCached(`/movie/${id}?language=${LANG}`, 20000, { memoryOnly: true }).catch(() => null);
   }
 
   function listPath(key, page) {
@@ -248,30 +286,47 @@
   }
 
   /* ---------- Jellyfin library ---------- */
+  // Imagens do Jellyfin em WebP e no tamanho em que aparecem: passam menos bytes pelo túnel.
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
   function jfImage(item, type, size) {
     if (!item) return null;
     const tag = type === 'Backdrop' ? (item.BackdropImageTags || [])[0] : (item.ImageTags || {})[type];
     if (!tag) return null;
-    const box = size && size.w ? `maxWidth=${size.w}` : `maxHeight=${(size && size.h) || 450}`;
-    return `${SERVER}/Items/${item.Id}/Images/${type}?${box}&quality=86&tag=${tag}`;
+    const wide = !!(size && size.w);
+    const base = wide ? size.w : (size && size.h) || 450;
+    const px = Math.max(80, Math.round(Math.min(base * DPR, 1920) / 80) * 80);
+    const quality = type === 'Backdrop' ? 70 : 80;
+    return `${SERVER}/Items/${item.Id}/Images/${type}?${wide ? 'maxWidth' : 'maxHeight'}=${px}&quality=${quality}&format=Webp&tag=${tag}`;
   }
 
   function normalizeId(id) { return String(id || '').replace(/-/g, '').toLowerCase(); }
 
-  async function loadLibrary(force) {
-    if (library && !force) return library;
-    const query = new URLSearchParams({
-      userId: session.userId,
-      includeItemTypes: 'Movie',
-      recursive: 'true',
-      sortBy: 'DateCreated,SortName',
-      sortOrder: 'Descending,Ascending',
-      fields: 'ProviderIds,Overview,Genres,DateCreated,MediaSources,OriginalTitle',
-      enableImageTypes: 'Primary,Backdrop',
-      imageTypeLimit: '1'
-    });
-    const data = await jf('/Items?' + query);
-    const items = data.Items || [];
+  const LIB_FRESH = 120000; // depois de 2 minutos, atualiza por trás
+  let libraryPending = null;
+
+  function libraryKey() { return session ? 'cusiflix-lib-' + session.userId : ''; }
+
+  // Só o que a interface usa, para guardar no aparelho.
+  function slimItem(item) {
+    const source = (item.MediaSources || [])[0];
+    const video = source && (source.MediaStreams || []).find((st) => st.Type === 'Video');
+    const ud = item.UserData || {};
+    return {
+      Id: item.Id, Name: item.Name, OriginalTitle: item.OriginalTitle, SortName: item.SortName,
+      ProductionYear: item.ProductionYear, RunTimeTicks: item.RunTimeTicks, CommunityRating: item.CommunityRating,
+      Genres: item.Genres || [], Overview: item.Overview, DateCreated: item.DateCreated,
+      ImageTags: item.ImageTags && item.ImageTags.Primary ? { Primary: item.ImageTags.Primary } : {},
+      BackdropImageTags: (item.BackdropImageTags || []).slice(0, 1),
+      ProviderIds: item.ProviderIds && item.ProviderIds.Tmdb ? { Tmdb: item.ProviderIds.Tmdb } : {},
+      UserData: { Played: !!ud.Played, PlaybackPositionTicks: ud.PlaybackPositionTicks || 0, PlayedPercentage: ud.PlayedPercentage || 0, LastPlayedDate: ud.LastPlayedDate },
+      MediaSources: source ? [{
+        Id: source.Id, Size: source.Size, Container: source.Container, Path: (source.Path || '').split(/[\\/]/).pop(),
+        MediaStreams: video ? [{ Type: 'Video', Width: video.Width, Height: video.Height }] : []
+      }] : []
+    };
+  }
+
+  function buildLibrary(items, time) {
     const byId = new Map();
     const byTmdb = new Map();
     const genreCount = new Map();
@@ -291,11 +346,59 @@
     byAdded.forEach((item, i) => { item.cfNumber = i + 1; });
     library = {
       items, byId, byTmdb,
+      fetched: time,
+      signature: items.map((i) => `${i.Id}:${(i.UserData || {}).PlaybackPositionTicks || 0}:${(i.UserData || {}).Played ? 1 : 0}`).join('|'),
       pad: Math.max(3, String(items.length).length),
       genres: [...genreCount].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
       stats: { count: items.length, size, minutes }
     };
     return library;
+  }
+
+  function fetchLibrary() {
+    if (!libraryPending) {
+      const query = new URLSearchParams({
+        userId: session.userId,
+        includeItemTypes: 'Movie',
+        recursive: 'true',
+        sortBy: 'DateCreated,SortName',
+        sortOrder: 'Descending,Ascending',
+        fields: 'ProviderIds,Overview,Genres,DateCreated,MediaSources,OriginalTitle,SortName',
+        enableImageTypes: 'Primary,Backdrop',
+        imageTypeLimit: '1',
+        enableTotalRecordCount: 'false'
+      });
+      const key = libraryKey();
+      libraryPending = jf('/Items?' + query).then((data) => {
+        const items = (data.Items || []).map(slimItem);
+        try { localStorage.setItem(key, JSON.stringify({ time: Date.now(), items })); } catch (e) { /* sem espaço: segue sem guardar */ }
+        const before = library && library.signature;
+        const lib = buildLibrary(items, Date.now());
+        if (before && before !== lib.signature) libraryChanged();
+        return lib;
+      }).finally(() => { libraryPending = null; });
+    }
+    return libraryPending;
+  }
+
+  // Mostra na hora o que já está guardado no aparelho e confere o servidor por trás.
+  async function loadLibrary(force) {
+    if (force) return fetchLibrary();
+    if (library && Date.now() - library.fetched < LIB_FRESH) return library;
+    if (!library) {
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem(libraryKey()) || 'null'); } catch (e) { cached = null; }
+      if (!cached || !Array.isArray(cached.items)) return fetchLibrary();
+      buildLibrary(cached.items, cached.time || 0);
+    }
+    fetchLibrary().catch(() => null);
+    return library;
+  }
+
+  // Se a coleção mudou enquanto a página já estava na tela, redesenha (só no topo, para não pular).
+  function libraryChanged() {
+    const page = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+    if (['', 'colecao'].includes(page) && window.scrollY < 200 && player.hidden) route({ keepScroll: true });
   }
 
   function spine(item) {
@@ -380,7 +483,7 @@
     const ud = item.UserData || {};
     return posterCard({
       href: itemHref(item),
-      src: jfImage(item, 'Primary', { h: 480 }),
+      src: jfImage(item, 'Primary', { w: 240 }),
       title: item.Name,
       number: o.noNumber ? '' : spine(item),
       meta: [item.ProductionYear, o.size === false ? '' : file && sizeText(file.size), ud.Played ? 'Visto' : ''],
@@ -405,7 +508,7 @@
     const pos = resumeSeconds(item);
     const left = item.RunTimeTicks ? item.RunTimeTicks / 6e8 - pos / 60 : 0;
     const still = el('span', { class: 'cf-still' },
-      picture(jfImage(item, 'Backdrop', { w: 640 }) || jfImage(item, 'Primary', { h: 400 }), ''),
+      picture(jfImage(item, 'Backdrop', { w: 420 }) || jfImage(item, 'Primary', { w: 240 }), ''),
       el('span', { class: 'cf-progress-line' }, el('span', { style: `width:${playedPercent(item).toFixed(1)}%` })));
     return el('li', { class: 'cf-card cf-wide' },
       el('a', { class: 'cf-card-link', href: itemHref(item) }, still,
@@ -508,7 +611,7 @@
     const byline = el('p', { class: 'cf-byline' });
     const facts = [item.ProductionYear, minutesText((item.RunTimeTicks || 0) / 6e8), (item.Genres || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
     const node = el('section', { class: 'cf-hero' },
-      el('div', { class: 'cf-hero-art' }, picture(jfImage(item, 'Backdrop', { w: 1920 }) || jfImage(item, 'Primary', { h: 900 }), '')),
+      el('div', { class: 'cf-hero-art' }, picture(jfImage(item, 'Backdrop', { w: window.innerWidth }) || jfImage(item, 'Primary', { w: 600 }), '', null, true)),
       el('div', { class: 'cf-hero-body container' },
         el('p', { class: 'cf-eyebrow', text: ['Filme do dia', spine(item)].filter(Boolean).join(' · ') }),
         el('h1', { class: 'cf-hero-title', text: item.Name }),
@@ -615,7 +718,7 @@
     renderChrome('home');
     setPage('Início', el('section', { class: 'cf-hero cf-hero-skel' }, el('div', { class: 'cf-hero-art' })), loading());
     let lib;
-    try { lib = await loadLibrary(true); } catch (error) {
+    try { lib = await loadLibrary(); } catch (error) {
       if (token !== viewToken || error.status === 401) return;
       setPage('Início', pageHead('Início'), notice(error.message, 'error'));
       return;
@@ -751,7 +854,7 @@
     await loadLibrary().catch(() => null);
     let genres = [];
     try {
-      genres = await seerrCached(`/discover/genreslider/movie?language=${LANG}`, 3600000);
+      genres = await seerrCached(`/discover/genreslider/movie?language=${LANG}`, 864e5);
     } catch (error) {
       if (token !== viewToken) return;
       setPage('Catálogo', pageHead('Catálogo', 'Filmes para assistir ou pedir'), seerrProblem(error));
@@ -784,7 +887,7 @@
     let pathFor;
     if (kind === 'genero') {
       if (!genreNames.size) {
-        try { (await seerrCached(`/discover/genreslider/movie?language=${LANG}`, 3600000)).forEach((g) => genreNames.set(String(g.id), g.name)); } catch (e) { /* name stays generic */ }
+        try { (await seerrCached(`/discover/genreslider/movie?language=${LANG}`, 864e5)).forEach((g) => genreNames.set(String(g.id), g.name)); } catch (e) { /* name stays generic */ }
         if (token !== viewToken) return;
       }
       title = genreNames.get(String(arg)) || 'Gênero';
@@ -889,8 +992,8 @@
       genres: (m.genres || []).map((g) => g.name),
       tagline: m.tagline,
       overview: m.overview || (item && item.Overview),
-      poster: m.posterPath ? TMDB + 'w500' + m.posterPath : jfImage(item, 'Primary', { h: 750 }),
-      backdrop: m.backdropPath ? TMDB + 'w1280' + m.backdropPath : jfImage(item, 'Backdrop', { w: 1600 }),
+      poster: m.posterPath ? TMDB + 'w500' + m.posterPath : jfImage(item, 'Primary', { w: 320 }),
+      backdrop: m.backdropPath ? TMDB + (window.innerWidth * DPR > 1400 ? 'original' : 'w1280') + m.backdropPath : jfImage(item, 'Backdrop', { w: window.innerWidth }),
       rating: m.voteAverage,
       directors: byJob(['Director']),
       writers: byJob(['Screenplay', 'Writer']),
@@ -919,8 +1022,8 @@
       genres: item.Genres || [],
       tagline: (item.Taglines || [])[0],
       overview: item.Overview,
-      poster: jfImage(item, 'Primary', { h: 750 }),
-      backdrop: jfImage(item, 'Backdrop', { w: 1600 }),
+      poster: jfImage(item, 'Primary', { w: 320 }),
+      backdrop: jfImage(item, 'Backdrop', { w: window.innerWidth }),
       rating: item.CommunityRating,
       directors: people.filter((p) => p.Type === 'Director').map((p) => p.Name),
       writers: people.filter((p) => p.Type === 'Writer').map((p) => p.Name),
@@ -944,7 +1047,7 @@
     setPage('Filme', el('div', { class: 'cf-film-art cf-skel-art' }), loading());
     const [lib, movie] = await Promise.allSettled([
       loadLibrary(),
-      seerr(`/movie/${encodeURIComponent(tmdbId)}?language=${LANG}`)
+      seerrCached(`/movie/${encodeURIComponent(tmdbId)}?language=${LANG}`, 20000, { memoryOnly: true })
     ]);
     if (token !== viewToken) return;
 
@@ -1033,7 +1136,7 @@
       item ? credit('Na coleção desde', dateText(item.DateCreated)) : []);
 
     const nodes = [
-      el('div', { class: 'cf-film-art' + (m.backdrop ? '' : ' cf-no-art') }, picture(m.backdrop, '')),
+      el('div', { class: 'cf-film-art' + (m.backdrop ? '' : ' cf-no-art') }, picture(m.backdrop, '', null, true)),
       el('div', { class: 'cf-film-head' },
         el('div', { class: 'cf-film-poster' }, m.poster ? el('img', { src: m.poster, alt: 'Pôster de ' + m.title }) : el('span', { class: 'cf-poster-empty', text: m.title })),
         el('div', { class: 'cf-film-main' },
@@ -1376,7 +1479,7 @@
       player.hidden = true;
       document.body.classList.remove('cf-playing');
       playerNotice('');
-      library = null; // posição e "visto" mudaram
+      if (library) library.fetched = 0; // posição e "visto" mudaram: confere de novo
       route({ keepScroll: true });
     }
   }
@@ -1432,6 +1535,12 @@
     else showHome(token);
     if (opts && opts.keepScroll) requestAnimationFrame(() => window.scrollTo(0, y));
   }
+
+  // Começa a buscar os detalhes do filme quando o mouse (ou o dedo) chega no pôster.
+  document.addEventListener('pointerover', (event) => {
+    const link = event.target.closest && event.target.closest('a[href^="#/filme/"]');
+    if (link) prefetchMovie(link.getAttribute('href').split('/')[2]);
+  }, { passive: true });
 
   window.addEventListener('hashchange', () => route());
   renderChrome();
