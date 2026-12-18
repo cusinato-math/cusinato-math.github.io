@@ -6,6 +6,8 @@ Exemplos:
   "(1987) - Anjos da Noite [DVDRip]"                    ->  "Anjos da Noite (1987)"
   "Ana Julia Travia - Outras (2017) [720p].mkv"         ->  pasta "Outras (2017)" com "Outras (2017).mkv"
 
+Pastas com vários filmes dentro (ex.: "[Trilogia da Noite Paulistana]/(1986) - Cidade Oculta") viram uma pasta
+por filme. Pastas sem nenhum vídeo (download que falhou) ficam como estão.
 Olha as pastas de filmes do servidor e não mexe no que o Radarr cuida (o Radarr perderia o arquivo).
 Sem opções, só mostra o que faria. Para fazer de verdade:  sudo python3 renomear-filmes.py --aplicar
 """
@@ -21,7 +23,8 @@ CONTAINER = {"/data": "/srv/media", "/hd": "/mnt/hd"}
 VIDEO = {".mkv", ".mp4", ".avi", ".m4v", ".mov", ".wmv", ".mpg", ".mpeg", ".ts", ".webm", ".divx"}
 EXTRA = {".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".nfo"}
 TAGS = re.compile(r"\b(dvdrip|bdrip|brrip|bluray|blu-ray|web-?dl|webrip|hdtv|hdrip|dvdscr|xvid|divx|x264|x265|h\.?264|h\.?265|hevc|aac|ac3|dts|dual|nacional|legendado|dublado|remux|\d{3,4}p)\b", re.I)
-YEAR = re.compile(r"\((19\d\d|20\d\d)\)|\b(19\d\d|20\d\d)\b")
+YEAR_PAREN = re.compile(r"\((19\d\d|20\d\d)\)")
+YEAR_BARE = re.compile(r"\b(19\d\d|20\d\d)\b")
 
 
 def clean(text):
@@ -39,11 +42,13 @@ def proper_name(raw):
     parts = [p.strip() for p in re.split(r"\s+-\s+", name) if p.strip()]
     year = None
     title = None
+    # O ano entre parênteses vale mais que um número solto ("Babilônia 2000 (2001)" é de 2001).
+    pattern = YEAR_PAREN if any(YEAR_PAREN.search(p) for p in parts) else YEAR_BARE
     for i, part in enumerate(parts):
-        m = YEAR.search(part)
+        m = pattern.search(part)
         if not m:
             continue
-        year = m.group(1) or m.group(2)
+        year = m.group(1)
         before = clean(part[:m.start()])
         if before:
             title = before
@@ -55,7 +60,7 @@ def proper_name(raw):
     if not title:
         title = clean(parts[-1] if parts else name)
         if year:
-            title = clean(YEAR.sub(" ", title))
+            title = clean(YEAR_PAREN.sub(" ", YEAR_BARE.sub(" ", title)))
     title = re.sub(r'[:*?"<>|\\/]', " ", title)
     title = re.sub(r"\s+", " ", title).strip(" .")
     return title, year
@@ -80,9 +85,34 @@ def radarr_folders():
     return out
 
 
+def videos_in(folder):
+    return [f for f in os.listdir(folder) if os.path.splitext(f)[1].lower() in VIDEO and os.path.isfile(os.path.join(folder, f))]
+
+
+def new_name(base, fallback=None):
+    title, year = proper_name(base)
+    if not year and fallback:
+        year = proper_name(fallback)[1]
+    return (f"{title} ({year})" if year else title), year is None, title
+
+
 def plan():
+    """Lista de (origem, destino, é pasta?, extensão, sem ano?) e as pastas que podem ficar vazias."""
     managed = radarr_folders()
-    moves, untouched, skipped = [], 0, []
+    moves, untouched, skipped, parents = [], 0, [], []
+    taken = set()
+
+    def add(src, root, name, is_dir, ext, no_year):
+        target = os.path.join(root, name)
+        if os.path.realpath(target) == os.path.realpath(src):
+            return False
+        if os.path.exists(target) or target in taken:
+            skipped.append((src, f"já existe {name}"))
+            return False
+        taken.add(target)
+        moves.append((src, target, is_dir, ext, no_year))
+        return True
+
     for root in ROOTS:
         if not os.path.isdir(root):
             continue
@@ -91,37 +121,52 @@ def plan():
             if os.path.realpath(full) in managed:
                 untouched += 1
                 continue
-            is_dir = os.path.isdir(full)
-            base, ext = (entry, "") if is_dir else os.path.splitext(entry)
-            if not is_dir and ext.lower() not in VIDEO:
+            if os.path.isfile(full):
+                base, ext = os.path.splitext(entry)
+                if ext.lower() not in VIDEO:
+                    continue
+                name, no_year, title = new_name(base)
+                if not title:
+                    skipped.append((full, "não entendi o nome"))
+                elif not add(full, root, name, False, ext, no_year):
+                    untouched += 1
                 continue
-            title, year = proper_name(base)
-            new = f"{title} ({year})" if year else title
-            if not title:
-                skipped.append((full, "não entendi o nome"))
+            if not os.path.isdir(full):
                 continue
-            if is_dir and new == entry:
-                untouched += 1
+            if any(f.endswith(".gdown.part") for _, _, fs in os.walk(full) for f in fs):
+                skipped.append((full, "ainda baixando"))
                 continue
-            target = os.path.join(root, new)
-            if os.path.exists(target) and os.path.realpath(target) != os.path.realpath(full):
-                skipped.append((full, f"já existe {new}"))
+            if videos_in(full):
+                name, no_year, title = new_name(entry)
+                if not title:
+                    skipped.append((full, "não entendi o nome"))
+                elif not add(full, root, name, True, "", no_year):
+                    untouched += 1
                 continue
-            moves.append((full, target, is_dir, ext, year is None))
-    return moves, untouched, skipped
+            # Sem vídeo direto: pasta com vários filmes, ou um filme numa subpasta.
+            subs = [os.path.join(full, d) for d in sorted(os.listdir(full))
+                    if os.path.isdir(os.path.join(full, d)) and videos_in(os.path.join(full, d))]
+            if not subs:
+                continue  # nenhum vídeo (download que falhou): fica como está
+            moved = 0
+            for sub in subs:
+                name, no_year, title = new_name(os.path.basename(sub), fallback=entry)
+                if title and add(sub, root, name, True, "", no_year):
+                    moved += 1
+            if moved:
+                parents.append(full)
+    return moves, untouched, skipped, parents
 
 
-def apply(moves):
+def apply(moves, parents):
     for full, target, is_dir, ext, _ in moves:
         new = os.path.basename(target)
         if is_dir:
             os.rename(full, target)
-            files = os.listdir(target)
-            videos = sorted((f for f in files if os.path.splitext(f)[1].lower() in VIDEO),
-                            key=lambda f: os.path.getsize(os.path.join(target, f)), reverse=True)
+            videos = sorted(videos_in(target), key=lambda f: os.path.getsize(os.path.join(target, f)), reverse=True)
             if videos:
                 main = os.path.splitext(videos[0])[0]
-                for f in files:
+                for f in os.listdir(target):
                     stem, e = os.path.splitext(f)
                     if stem == main or (e.lower() in EXTRA and f.startswith(main)):
                         os.rename(os.path.join(target, f), os.path.join(target, new + f[len(main):]))
@@ -133,6 +178,11 @@ def apply(moves):
             for f in os.listdir(folder):  # legendas soltas com o mesmo nome
                 if f.startswith(stem) and os.path.splitext(f)[1].lower() in EXTRA:
                     os.rename(os.path.join(folder, f), os.path.join(target, new + f[len(stem):]))
+    for folder in parents:  # pasta de coleção que ficou vazia
+        try:
+            os.rmdir(folder)
+        except OSError:
+            pass
 
 
 def scan_jellyfin():
@@ -150,10 +200,11 @@ def scan_jellyfin():
 
 def main():
     doit = "--aplicar" in sys.argv
-    moves, untouched, skipped = plan()
+    moves, untouched, skipped, parents = plan()
     for full, target, is_dir, _, no_year in moves:
         warn = "   (sem ano: confira)" if no_year else ""
-        print(f"{os.path.basename(full)}\n   -> {os.path.basename(target)}{warn}")
+        shown = os.path.relpath(full, os.path.dirname(target))
+        print(f"{shown}\n   -> {os.path.basename(target)}{warn}")
     for full, why in skipped:
         print(f"pulei {os.path.basename(full)}: {why}")
     print(f"\n{len(moves)} para arrumar, {untouched} já estavam certos ou são do Radarr.")
@@ -162,7 +213,7 @@ def main():
     if not doit:
         print("Nada foi alterado. Se os nomes novos estiverem bons:  sudo python3 renomear-filmes.py --aplicar")
         return
-    apply(moves)
+    apply(moves, parents)
     print("Nomes arrumados.")
     if scan_jellyfin():
         print("Pedi ao Jellyfin para varrer a biblioteca: em alguns minutos os filmes aparecem com capa e país.")
