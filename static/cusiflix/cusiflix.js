@@ -1,4 +1,4 @@
-/* cusiflix — interface própria para o Jellyfin e o Seerr do servidor de casa.
+/* cusiflix — cinemateca de casa, com o visual de cusinato.mat.br.
    O login é conferido pelo próprio Jellyfin: nenhuma senha fica neste site.
    O Seerr é acessado por /seerr no notebook, e o Caddy só deixa passar quem tem login válido. */
 (function () {
@@ -10,7 +10,7 @@
   const HLS_JS = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
   const LANG = 'pt-BR';
   const CLIENT = 'cusiflix';
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   const SESSION_KEY = 'cusiflix-session';
   // Abaixo de "Original" o notebook converte o vídeo na hora.
   const QUALITIES = [
@@ -21,6 +21,13 @@
     { key: '360', label: '360p', bitrate: 8e5, height: 360 }
   ];
   const STATUS = { UNKNOWN: 1, PENDING: 2, PROCESSING: 3, PARTIAL: 4, AVAILABLE: 5, BLOCKED: 6, DELETED: 7 };
+  // Listas do catálogo (Seerr / TMDB).
+  const LISTS = {
+    alta: { title: 'Em alta esta semana', aside: 'O que todo mundo está vendo', path: '/discover/trending' },
+    populares: { title: 'Populares', aside: 'Os mais procurados', path: '/discover/movies' },
+    breve: { title: 'Em breve', aside: 'Estreias nos cinemas', path: '/discover/movies/upcoming' },
+    aclamados: { title: 'Aclamados', aside: 'Clássicos e favoritos da crítica', path: '/discover/movies', params: { sortBy: 'vote_average.desc', voteCountGte: '3000' } }
+  };
 
   const main = document.getElementById('main');
   const nav = document.querySelector('.site-nav');
@@ -28,10 +35,12 @@
   const logoutButton = document.querySelector('.cf-logout');
 
   let session = readSession();
-  let library = null;          // { items, byId, byTmdb }
+  let library = null;          // { items, byId, byTmdb, genres, stats, pad }
   let seerrState = 'unknown';  // 'ok' | 'off' | 'unknown'
   let viewToken = 0;           // cancels stale renders
   let refreshTimer = null;
+  const cache = new Map();     // short cache for catalogue lists
+  const genreNames = new Map();
 
   /* ---------- small DOM helper: text is always set with textContent ---------- */
   function el(tag, props, ...children) {
@@ -46,13 +55,52 @@
       }
     }
     for (const child of children.flat()) {
-      if (child === null || child === undefined || child === false) continue;
+      if (child === null || child === undefined || child === false || child === '') continue;
       node.append(child instanceof Node ? child : document.createTextNode(String(child)));
     }
     return node;
   }
 
   function notice(text, kind) { return el('p', { class: 'cf-notice' + (kind ? ' ' + kind : ''), text }); }
+  function picture(src, alt, cls) {
+    return src ? el('img', { src, alt: alt || '', class: cls, loading: 'lazy', decoding: 'async' }) : null;
+  }
+
+  /* ---------- formatting ---------- */
+  const year = (value) => (value ? String(value).slice(0, 4) : '');
+  function minutesText(min) {
+    if (!min) return '';
+    const total = Math.round(min);
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    return h ? `${h}h ${String(m).padStart(2, '0')}min` : `${m}min`;
+  }
+  function clock(seconds) {
+    const s = Math.floor(seconds % 60);
+    const m = Math.floor(seconds / 60) % 60;
+    const h = Math.floor(seconds / 3600);
+    return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(s).padStart(2, '0');
+  }
+  const num = (n, digits) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: digits || 0 });
+  function sizeText(bytes) {
+    if (!bytes) return '';
+    if (bytes >= 1e12) return num(bytes / 1e12, 1) + ' TB';
+    return bytes >= 1e9 ? num(bytes / 1e9, 1) + ' GB' : num(bytes / 1e6) + ' MB';
+  }
+  function dateText(value) {
+    if (!value) return '';
+    // "2021-09-15" sem hora é lido como data local, para não voltar um dia no Brasil.
+    const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    const d = day ? new Date(+day[1], +day[2] - 1, +day[3]) : new Date(value);
+    return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  function intlName(code, type) {
+    if (!code) return '';
+    try { return new Intl.DisplayNames([LANG], { type }).of(code) || code; } catch (e) { return code; }
+  }
+  const capital = (text) => (text ? text.charAt(0).toLocaleUpperCase(LANG) + text.slice(1) : '');
+  const unique = (list) => [...new Set(list.filter(Boolean))];
+  const sentenceList = (list) => (list.length > 1 ? list.slice(0, -1).join(', ') + ' e ' + list[list.length - 1] : list[0] || '');
 
   /* ---------- session ---------- */
   function readSession() {
@@ -79,6 +127,7 @@
     session = null;
     library = null;
     seerrState = 'unknown';
+    cache.clear();
   }
 
   function deviceId() {
@@ -161,16 +210,38 @@
         // Either the Jellyfin login expired (then jf() sends us to the login)
         // or the Seerr key saved on the notebook is wrong.
         await jf('/Users/Me');
-        throw new ApiError('key', 'O Seerr recusou a chave de API guardada no notebook. Confira a chave no arquivo /etc/caddy/cusiflix.env.');
+        throw new ApiError('key', 'O Seerr recusou a chave de API guardada no notebook. Rode de novo: sudo bash instalar.sh --nova-chave');
       }
       throw error;
     }
   }
 
+  // Lists change slowly: keep them for a few minutes while browsing.
+  function seerrCached(path, ttl) {
+    const hit = cache.get(path);
+    if (hit && Date.now() - hit.time < (ttl || 300000)) return hit.promise;
+    const promise = seerr(path);
+    cache.set(path, { time: Date.now(), promise });
+    promise.catch(() => cache.delete(path));
+    return promise;
+  }
+
+  function listPath(key, page) {
+    const list = LISTS[key];
+    const params = new URLSearchParams(Object.assign({ page: String(page || 1), language: LANG }, list.params || {}));
+    return `${list.path}?${params}`;
+  }
+
+  function genrePath(id, page) {
+    return `/discover/movies?${new URLSearchParams({ page: String(page || 1), language: LANG, genre: String(id) })}`;
+  }
+
+  const onlyMovies = (results) => (results || []).filter((r) => (r.mediaType || 'movie') === 'movie' && r.title);
+
   function seerrProblem(error) {
     if (!error || error.status === 401) return null; // already sent back to the login
     if (seerrState === 'off') {
-      return notice('O catálogo ainda não está ligado. Falta configurar a ponte do Seerr no notebook (o Caddy).', 'error');
+      return notice('O catálogo não respondeu. Confira se o Seerr e o Caddy estão ligados no notebook.', 'error');
     }
     if (error.status === 'key') return notice(error.message, 'error');
     return notice('O Seerr não respondeu: ' + error.message, 'error');
@@ -178,10 +249,14 @@
 
   /* ---------- Jellyfin library ---------- */
   function jfImage(item, type, size) {
+    if (!item) return null;
     const tag = type === 'Backdrop' ? (item.BackdropImageTags || [])[0] : (item.ImageTags || {})[type];
     if (!tag) return null;
-    return `${SERVER}/Items/${item.Id}/Images/${type}?maxHeight=${size}&quality=88&tag=${tag}`;
+    const box = size && size.w ? `maxWidth=${size.w}` : `maxHeight=${(size && size.h) || 450}`;
+    return `${SERVER}/Items/${item.Id}/Images/${type}?${box}&quality=86&tag=${tag}`;
   }
+
+  function normalizeId(id) { return String(id || '').replace(/-/g, '').toLowerCase(); }
 
   async function loadLibrary(force) {
     if (library && !force) return library;
@@ -191,7 +266,7 @@
       recursive: 'true',
       sortBy: 'DateCreated,SortName',
       sortOrder: 'Descending,Ascending',
-      fields: 'ProviderIds,Overview,Genres,DateCreated,MediaSources',
+      fields: 'ProviderIds,Overview,Genres,DateCreated,MediaSources,OriginalTitle',
       enableImageTypes: 'Primary,Backdrop',
       imageTypeLimit: '1'
     });
@@ -199,41 +274,44 @@
     const items = data.Items || [];
     const byId = new Map();
     const byTmdb = new Map();
+    const genreCount = new Map();
+    let size = 0;
+    let minutes = 0;
     for (const item of items) {
       byId.set(normalizeId(item.Id), item);
       const tmdb = item.ProviderIds && (item.ProviderIds.Tmdb || item.ProviderIds.tmdb);
       if (tmdb) byTmdb.set(String(tmdb), item);
+      for (const g of item.Genres || []) genreCount.set(g, (genreCount.get(g) || 0) + 1);
+      const file = fileInfo(item);
+      if (file) size += file.size;
+      minutes += (item.RunTimeTicks || 0) / 6e8;
     }
-    library = { items, byId, byTmdb };
+    // Número de catálogo, como numa coleção: o primeiro filme que entrou é o № 001.
+    const byAdded = [...items].sort((a, b) => String(a.DateCreated || '').localeCompare(String(b.DateCreated || '')) || String(a.Name).localeCompare(String(b.Name)));
+    byAdded.forEach((item, i) => { item.cfNumber = i + 1; });
+    library = {
+      items, byId, byTmdb,
+      pad: Math.max(3, String(items.length).length),
+      genres: [...genreCount].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+      stats: { count: items.length, size, minutes }
+    };
     return library;
   }
 
-  function normalizeId(id) { return String(id || '').replace(/-/g, '').toLowerCase(); }
+  function spine(item) {
+    return item && item.cfNumber && library ? '№ ' + String(item.cfNumber).padStart(library.pad, '0') : '';
+  }
 
   function libraryItemFor(tmdbId, jellyfinId) {
     if (!library) return null;
     return (jellyfinId && library.byId.get(normalizeId(jellyfinId))) || library.byTmdb.get(String(tmdbId)) || null;
   }
 
-  /* ---------- formatting ---------- */
-  function year(value) { return value ? String(value).slice(0, 4) : ''; }
-  function minutesText(min) {
-    if (!min) return '';
-    const h = Math.floor(min / 60);
-    const m = Math.round(min % 60);
-    return h ? `${h}h ${String(m).padStart(2, '0')}min` : `${m}min`;
+  function itemHref(item) {
+    const tmdb = item.ProviderIds && item.ProviderIds.Tmdb;
+    return tmdb ? '#/filme/' + tmdb : '#/item/' + normalizeId(item.Id);
   }
-  function clock(seconds) {
-    const s = Math.floor(seconds % 60);
-    const m = Math.floor(seconds / 60) % 60;
-    const h = Math.floor(seconds / 3600);
-    return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(s).padStart(2, '0');
-  }
-  function gb(bytes) { return (bytes / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' GB'; }
-  function sizeText(bytes) {
-    if (!bytes) return '';
-    return bytes >= 1e9 ? gb(bytes) : Math.round(bytes / 1e6).toLocaleString('pt-BR') + ' MB';
-  }
+
   function resolutionLabel(width, height) {
     const w = width || 0;
     const h = height || 0;
@@ -244,6 +322,7 @@
     if (w >= 800 || h >= 460) return '480p';
     return h + 'p';
   }
+
   // Tamanho, resolução e formato do arquivo, a partir do que o Jellyfin já sabe.
   function fileInfo(item) {
     const source = ((item && item.MediaSources) || [])[0];
@@ -252,22 +331,203 @@
     const ext = (source.Path || '').split(/[\\/]/).pop().split('.');
     let format = ext.length > 1 ? ext.pop() : '';
     if (!format) format = /mp4/.test(source.Container || '') ? 'mp4' : (source.Container || '').split(',')[0];
-    return {
-      size: source.Size || 0,
-      height: v.Height || 0,
-      resolution: resolutionLabel(v.Width, v.Height),
-      format: format.toUpperCase()
-    };
+    return { size: source.Size || 0, height: v.Height || 0, resolution: resolutionLabel(v.Width, v.Height), format: format.toUpperCase() };
+  }
+
+  function resumeSeconds(item) {
+    const ud = (item && item.UserData) || {};
+    return ud.PlaybackPositionTicks && !ud.Played ? ud.PlaybackPositionTicks / 1e7 : 0;
+  }
+
+  function playedPercent(item) {
+    const ud = (item && item.UserData) || {};
+    if (ud.Played || !ud.PlaybackPositionTicks) return 0;
+    if (ud.PlayedPercentage) return Math.min(100, ud.PlayedPercentage);
+    return item.RunTimeTicks ? Math.min(100, (ud.PlaybackPositionTicks / item.RunTimeTicks) * 100) : 0;
   }
 
   function statusOf(mediaInfo, item) {
-    if (item) return { kind: 'ok', text: 'No servidor' };
+    if (item) return { kind: 'ok', text: 'Na coleção' };
     const status = mediaInfo && mediaInfo.status;
-    if (status === STATUS.AVAILABLE || status === STATUS.PARTIAL) return { kind: 'ok', text: 'No servidor' };
+    if (status === STATUS.AVAILABLE || status === STATUS.PARTIAL) return { kind: 'ok', text: 'Na coleção' };
     if (status === STATUS.PROCESSING) return { kind: 'wait', text: 'Baixando' };
     if (status === STATUS.PENDING) return { kind: 'wait', text: 'Pedido' };
     if (status === STATUS.BLOCKED) return { kind: '', text: 'Bloqueado' };
     return null;
+  }
+
+  /* ---------- cards ---------- */
+  function posterCard(o) {
+    const art = el('span', { class: 'cf-poster' },
+      o.src ? picture(o.src, '') : el('span', { class: 'cf-poster-empty', text: o.title }));
+    if (o.progress) art.append(el('span', { class: 'cf-progress-line' }, el('span', { style: `width:${o.progress.toFixed(1)}%` })));
+    if (o.flag) art.append(el('span', { class: 'cf-flag ' + (o.flag.kind || ''), text: o.flag.text }));
+    const meta = (o.meta || []).filter(Boolean);
+    const link = el('a', { class: 'cf-card-link', href: o.href },
+      art,
+      el('span', { class: 'cf-card-text' },
+        o.number ? el('span', { class: 'cf-spine', text: o.number }) : null,
+        el('span', { class: 'cf-card-title', text: o.title }),
+        meta.length ? el('span', { class: 'cf-card-meta', text: meta.join(' · ') }) : null));
+    return el('li', { class: 'cf-card' + (o.rank ? ' cf-ranked' : '') },
+      o.rank ? el('span', { class: 'cf-rank-num', 'aria-hidden': 'true', text: o.rank }) : null,
+      link);
+  }
+
+  function libraryPoster(item, opts) {
+    const o = opts || {};
+    const file = fileInfo(item);
+    const ud = item.UserData || {};
+    return posterCard({
+      href: itemHref(item),
+      src: jfImage(item, 'Primary', { h: 480 }),
+      title: item.Name,
+      number: o.noNumber ? '' : spine(item),
+      meta: [item.ProductionYear, o.size === false ? '' : file && sizeText(file.size), ud.Played ? 'Visto' : ''],
+      progress: playedPercent(item)
+    });
+  }
+
+  function catalogPoster(result, opts) {
+    const o = opts || {};
+    const item = libraryItemFor(result.id, result.mediaInfo && result.mediaInfo.jellyfinMediaId);
+    return posterCard({
+      href: '#/filme/' + result.id,
+      src: result.posterPath ? TMDB + 'w342' + result.posterPath : null,
+      title: result.title,
+      meta: [year(result.releaseDate)],
+      flag: statusOf(result.mediaInfo, item),
+      rank: o.rank
+    });
+  }
+
+  function wideCard(item) {
+    const pos = resumeSeconds(item);
+    const left = item.RunTimeTicks ? item.RunTimeTicks / 6e8 - pos / 60 : 0;
+    const still = el('span', { class: 'cf-still' },
+      picture(jfImage(item, 'Backdrop', { w: 640 }) || jfImage(item, 'Primary', { h: 400 }), ''),
+      el('span', { class: 'cf-progress-line' }, el('span', { style: `width:${playedPercent(item).toFixed(1)}%` })));
+    return el('li', { class: 'cf-card cf-wide' },
+      el('a', { class: 'cf-card-link', href: itemHref(item) }, still,
+        el('span', { class: 'cf-card-text' },
+          el('span', { class: 'cf-card-title', text: item.Name }),
+          el('span', { class: 'cf-card-meta', text: left > 1 ? `Faltam ${minutesText(left)}` : 'Quase no fim' }))),
+      el('button', { class: 'cf-still-play', type: 'button', 'aria-label': 'Continuar ' + item.Name, text: '▶', onclick: () => play(item, pos) }));
+  }
+
+  function personCard(p) {
+    const initials = (p.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('');
+    return el('li', { class: 'cf-card cf-person' },
+      el('span', { class: 'cf-person-photo' }, p.img ? picture(p.img, '') : el('span', { class: 'cf-person-initials', text: initials })),
+      el('span', { class: 'cf-card-text' },
+        el('span', { class: 'cf-person-name', text: p.name }),
+        p.role ? el('span', { class: 'cf-card-meta', text: p.role }) : null));
+  }
+
+  function skeletons(kind, count) {
+    return Array.from({ length: count || 8 }, () => el('li', { class: 'cf-card cf-skel' + (kind === 'wide' ? ' cf-wide' : kind === 'person' ? ' cf-person' : '') },
+      el('span', { class: kind === 'wide' ? 'cf-still' : kind === 'person' ? 'cf-person-photo' : 'cf-poster' }),
+      el('span', { class: 'cf-skel-line' })));
+  }
+
+  /* ---------- rows ---------- */
+  function whenVisible(node, fn) {
+    if (!('IntersectionObserver' in window)) return fn();
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); fn(); }
+    }, { rootMargin: '500px 0px' });
+    io.observe(node);
+  }
+
+  function row(o) {
+    const kind = o.kind || 'poster';
+    const track = el('ul', { class: 'cf-track cf-track-' + kind });
+    const prev = el('button', { class: 'cf-arrow prev', type: 'button', 'aria-label': 'Voltar na fileira ' + o.title, text: '‹' });
+    const next = el('button', { class: 'cf-arrow next', type: 'button', 'aria-label': 'Avançar na fileira ' + o.title, text: '›' });
+    const section = el('section', { class: 'cf-row cf-row-' + kind },
+      el('header', { class: 'cf-row-head' },
+        el('h2', { text: o.title }),
+        o.aside ? el('span', { class: 'section-aside', text: o.aside }) : null,
+        o.more ? el('a', { class: 'cf-row-more', href: o.more, text: 'Ver tudo →' }) : null),
+      el('div', { class: 'cf-row-body' }, prev, track, next));
+    const update = () => {
+      prev.disabled = track.scrollLeft <= 4;
+      next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    };
+    const step = (dir) => track.scrollBy({ left: dir * Math.max(240, track.clientWidth * 0.82), behavior: 'smooth' });
+    prev.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
+    track.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+    const fill = (nodes) => { track.replaceChildren(...nodes); requestAnimationFrame(update); };
+
+    if (o.items) {
+      if (!o.items.length) return null;
+      fill(o.items);
+    } else {
+      track.append(...skeletons(kind));
+      prev.disabled = next.disabled = true;
+      const load = () => Promise.resolve().then(o.load).then((nodes) => {
+        if (!nodes || !nodes.length) section.remove();
+        else fill(nodes);
+      }).catch((error) => {
+        section.remove();
+        if (o.onError) o.onError(error);
+      });
+      if (o.eager) load(); else whenVisible(section, load);
+    }
+    return section;
+  }
+
+  function grid(nodes) { return el('ul', { class: 'cf-grid' }, nodes); }
+
+  /* ---------- hero ---------- */
+  function filmOfTheDay(items) {
+    const withArt = items.filter((i) => (i.BackdropImageTags || []).length);
+    const unseen = withArt.filter((i) => !(i.UserData && i.UserData.Played));
+    const pool = unseen.length ? unseen : withArt.length ? withArt : items;
+    const d = new Date();
+    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    let h = 0;
+    for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return pool[h % pool.length];
+  }
+
+  function playButtons(item, primaryOnly) {
+    const pos = resumeSeconds(item);
+    if (pos > 30) {
+      return [
+        el('button', { class: 'cf-btn', type: 'button', text: `▶ Continuar de ${clock(pos)}`, onclick: () => play(item, pos) }),
+        primaryOnly ? null : el('button', { class: 'cf-btn secondary', type: 'button', text: 'Do começo', onclick: () => play(item, 0) })
+      ];
+    }
+    return [el('button', { class: 'cf-btn', type: 'button', text: '▶ Assistir', onclick: () => play(item, 0) })];
+  }
+
+  function homeHero(token, item) {
+    const byline = el('p', { class: 'cf-byline' });
+    const facts = [item.ProductionYear, minutesText((item.RunTimeTicks || 0) / 6e8), (item.Genres || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
+    const node = el('section', { class: 'cf-hero' },
+      el('div', { class: 'cf-hero-art' }, picture(jfImage(item, 'Backdrop', { w: 1920 }) || jfImage(item, 'Primary', { h: 900 }), '')),
+      el('div', { class: 'cf-hero-body container' },
+        el('p', { class: 'cf-eyebrow', text: ['Filme do dia', spine(item)].filter(Boolean).join(' · ') }),
+        el('h1', { class: 'cf-hero-title', text: item.Name }),
+        byline,
+        facts ? el('p', { class: 'cf-facts', text: facts }) : null,
+        item.Overview ? el('p', { class: 'cf-hero-overview', text: item.Overview }) : null,
+        el('div', { class: 'cf-actions' },
+          playButtons(item, true),
+          el('a', { class: 'cf-btn secondary', href: itemHref(item), text: 'Mais informações' }))));
+    // Direção vem do catálogo, se estiver ligado.
+    const tmdb = item.ProviderIds && item.ProviderIds.Tmdb;
+    if (tmdb) {
+      seerrCached(`/movie/${tmdb}?language=${LANG}`, 600000).then((m) => {
+        if (token !== viewToken) return;
+        const directors = unique(((m.credits && m.credits.crew) || []).filter((c) => c.job === 'Director').map((c) => c.name));
+        if (directors.length) byline.append('Direção de ', el('span', { class: 'cf-byline-name', text: sentenceList(directors) }));
+      }).catch(() => null);
+    }
+    return node;
   }
 
   /* ---------- chrome ---------- */
@@ -277,6 +537,7 @@
     userLabel.hidden = !logged;
     logoutButton.hidden = !logged;
     userLabel.textContent = logged ? session.name : '';
+    document.body.classList.toggle('cf-logged', logged);
     for (const link of nav.querySelectorAll('a')) {
       if (link.dataset.route === route) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -285,63 +546,20 @@
 
   function setPage(title, ...nodes) {
     document.title = title ? `${title} · cusiflix` : 'cusiflix';
-    main.replaceChildren(...nodes);
+    main.replaceChildren(...nodes.filter(Boolean));
   }
 
-  function searchForm(value) {
-    const input = el('input', { type: 'search', name: 'q', placeholder: 'Buscar um filme…', 'aria-label': 'Buscar um filme', value: value || '' });
-    return el('form', {
-      class: 'cf-search', role: 'search',
-      onsubmit: (event) => {
-        event.preventDefault();
-        const q = input.value.trim();
-        if (q) location.hash = '#/busca/' + encodeURIComponent(q);
-      }
-    }, input, el('button', { class: 'cf-btn', type: 'submit', text: 'Buscar' }));
+  function pageHead(title, aside, extra) {
+    return el('header', { class: 'cf-head' },
+      el('div', { class: 'cf-head-text' },
+        el('h1', { text: title }),
+        aside ? el('p', { class: 'section-aside', text: aside }) : null),
+      extra || null);
   }
 
-  function head(title, aside, search) {
-    return el('div', { class: 'cf-head' },
-      el('div', null, el('h1', { text: title }), aside ? el('span', { class: 'section-aside', text: aside }) : null),
-      search === false ? null : searchForm(search));
-  }
+  function loading() { return el('p', { class: 'cf-loading', text: 'Carregando…' }); }
 
-  /* ---------- cards ---------- */
-  function poster(src, title) {
-    return el('span', { class: 'cf-poster' },
-      src ? el('img', { src, alt: '', loading: 'lazy', decoding: 'async' }) : el('span', { class: 'cf-poster-empty', text: title }));
-  }
-
-  function libraryCard(item) {
-    const tmdb = item.ProviderIds && item.ProviderIds.Tmdb;
-    const href = tmdb ? '#/filme/' + tmdb : '#/item/' + normalizeId(item.Id);
-    const ud = item.UserData || {};
-    const info = fileInfo(item);
-    const pct = ud.PlayedPercentage && !ud.Played ? Math.min(100, ud.PlayedPercentage) : 0;
-    const box = poster(jfImage(item, 'Primary', 450), item.Name);
-    if (pct) box.append(el('span', { class: 'cf-progress-line' }, el('span', { style: `width:${pct}%` })));
-    return el('li', { class: 'cf-card' },
-      el('a', { href }, box,
-        el('span', { class: 'cf-card-title', text: item.Name }),
-        el('span', { class: 'cf-card-meta' },
-          item.ProductionYear ? el('span', { text: item.ProductionYear }) : null,
-          info && info.size ? el('span', { text: sizeText(info.size) }) : null,
-          ud.Played ? el('span', { class: 'cf-badge', text: 'Visto' }) : null)));
-  }
-
-  function catalogCard(result) {
-    const item = libraryItemFor(result.id, result.mediaInfo && result.mediaInfo.jellyfinMediaId);
-    const status = statusOf(result.mediaInfo, item);
-    const img = result.posterPath ? TMDB + 'w342' + result.posterPath : null;
-    return el('li', { class: 'cf-card' },
-      el('a', { href: '#/filme/' + result.id }, poster(img, result.title),
-        el('span', { class: 'cf-card-title', text: result.title }),
-        el('span', { class: 'cf-card-meta' },
-          result.releaseDate ? el('span', { text: year(result.releaseDate) }) : null,
-          status ? el('span', { class: 'cf-badge ' + status.kind, text: status.text }) : null)));
-  }
-
-  /* ---------- views ---------- */
+  /* ---------- login ---------- */
   function showLogin(message) {
     renderChrome('login');
     const user = el('input', { class: 'cf-input', name: 'username', autocomplete: 'username', required: true, autocapitalize: 'none', spellcheck: 'false' });
@@ -384,70 +602,220 @@
     el('p', { class: 'cf-hint', text: 'Use o mesmo usuário e senha do Jellyfin. A senha vai direto para o servidor de casa.' }));
 
     setPage('Entrar', el('section', { class: 'cf-login' },
-      el('div', null, el('h1', { text: 'Entrar' }), el('span', { class: 'section-aside', text: 'cusiflix' })),
+      el('div', null,
+        el('p', { class: 'cf-eyebrow', text: 'Cinemateca de casa' }),
+        el('h1', { text: 'cusiflix' }),
+        el('p', { class: 'section-aside', text: 'Entre para ver a coleção' })),
       form));
     user.focus();
   }
 
+  /* ---------- início ---------- */
   async function showHome(token) {
     renderChrome('home');
-    setPage('Meus filmes', head('Meus filmes', 'No servidor de casa'), el('p', { class: 'cf-loading', text: 'Carregando…' }));
+    setPage('Início', el('section', { class: 'cf-hero cf-hero-skel' }, el('div', { class: 'cf-hero-art' })), loading());
     let lib;
     try { lib = await loadLibrary(true); } catch (error) {
       if (token !== viewToken || error.status === 401) return;
-      main.replaceChildren(head('Meus filmes'), notice(error.message, 'error'));
+      setPage('Início', pageHead('Início'), notice(error.message, 'error'));
       return;
     }
     if (token !== viewToken) return;
 
-    const resume = lib.items.filter((i) => i.UserData && i.UserData.PlaybackPositionTicks > 0 && !i.UserData.Played);
-    const sections = [];
-    if (resume.length) {
-      sections.push(el('section', { class: 'cf-section' }, el('h2', { text: 'Continuar assistindo' }),
-        el('ul', { class: 'cf-grid' }, resume.slice(0, 12).map(libraryCard))));
+    const nodes = [];
+    if (lib.items.length) {
+      nodes.push(homeHero(token, filmOfTheDay(lib.items)));
+    } else {
+      nodes.push(el('section', { class: 'cf-empty-hero' },
+        el('p', { class: 'cf-eyebrow', text: 'Cinemateca de casa' }),
+        el('h1', { text: 'A coleção ainda está vazia' }),
+        el('p', { text: 'Escolha um filme no catálogo e peça: ele aparece aqui quando terminar de baixar.' }),
+        el('div', { class: 'cf-actions' }, el('a', { class: 'cf-btn', href: '#/catalogo', text: 'Abrir o catálogo' }))));
     }
-    sections.push(el('section', { class: 'cf-section' },
-      el('h2', { text: lib.items.length === 1 ? '1 filme' : `${lib.items.length} filmes` }),
-      lib.items.length ? el('ul', { class: 'cf-grid' }, lib.items.map(libraryCard))
-        : el('p', { class: 'cf-empty' }, 'Nenhum filme ainda. ', el('a', { href: '#/catalogo', class: 'cf-back', text: 'Pedir um no catálogo →' }))));
-    main.replaceChildren(head('Meus filmes', 'No servidor de casa'), ...sections);
+
+    const resume = lib.items.filter((i) => resumeSeconds(i) > 0)
+      .sort((a, b) => String((b.UserData || {}).LastPlayedDate || '').localeCompare(String((a.UserData || {}).LastPlayedDate || '')));
+    nodes.push(row({ title: 'Continuar assistindo', kind: 'wide', items: resume.slice(0, 12).map(wideCard) }));
+    nodes.push(row({ title: 'Chegaram à coleção', aside: 'Os mais recentes', more: '#/colecao', items: lib.items.slice(0, 20).map((i) => libraryPoster(i)) }));
+    nodes.push(row({
+      title: 'Em alta esta semana', aside: 'No catálogo', more: '#/catalogo/lista/alta', kind: 'rank',
+      load: async () => onlyMovies((await seerrCached(listPath('alta', 1))).results).slice(0, 10).map((r, i) => catalogPoster(r, { rank: i + 1 }))
+    }));
+    if (lib.items.length >= 8) {
+      // Até três gêneros da coleção, pulando os que repetiriam quase os mesmos filmes.
+      const shown = new Set();
+      let added = 0;
+      for (const g of lib.genres.filter((x) => x.count >= 4)) {
+        if (added >= 3) break;
+        const items = lib.items.filter((i) => (i.Genres || []).includes(g.name)).slice(0, 20);
+        const fresh = items.filter((i) => !shown.has(i.Id)).length;
+        if (fresh < Math.max(2, items.length * 0.4)) continue;
+        items.forEach((i) => shown.add(i.Id));
+        added++;
+        nodes.push(row({ title: g.name, aside: `${g.count} na coleção`, more: '#/colecao/' + encodeURIComponent(g.name), items: items.map((i) => libraryPoster(i)) }));
+      }
+    }
+    const unseen = lib.items.filter((i) => !(i.UserData && i.UserData.Played) && !resumeSeconds(i));
+    if (unseen.length >= 4 && unseen.length < lib.items.length) {
+      nodes.push(row({ title: 'Ainda não vistos', aside: 'Na coleção', more: '#/colecao?naovistos', items: shuffleByDay(unseen).slice(0, 20).map((i) => libraryPoster(i)) }));
+    }
+    nodes.push(row({
+      title: LISTS.aclamados.title, aside: LISTS.aclamados.aside, more: '#/catalogo/lista/aclamados',
+      load: async () => onlyMovies((await seerrCached(listPath('aclamados', 1))).results).slice(0, 20).map((r) => catalogPoster(r))
+    }));
+    main.replaceChildren(...nodes.filter(Boolean));
   }
 
-  const CATALOG_TABS = [
-    ['alta', 'Em alta', '/discover/trending'],
-    ['populares', 'Populares', '/discover/movies'],
-    ['breve', 'Em breve', '/discover/movies/upcoming']
-  ];
+  function shuffleByDay(list) {
+    const d = new Date();
+    let seed = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate();
+    const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
 
-  async function showCatalog(token, tabKey) {
-    renderChrome('catalogo');
-    const tab = CATALOG_TABS.find((t) => t[0] === tabKey) || CATALOG_TABS[0];
-    const tabs = el('div', { class: 'cf-tabs', role: 'group', 'aria-label': 'Listas do catálogo' },
-      CATALOG_TABS.map(([key, label]) => el('button', {
-        type: 'button', 'aria-pressed': String(key === tab[0]), text: label,
-        onclick: () => { location.hash = '#/catalogo/' + key; }
+  /* ---------- coleção ---------- */
+  const SORTS = {
+    recentes: { label: 'Chegada recente', fn: (a, b) => b.cfNumber - a.cfNumber },
+    titulo: { label: 'Título', fn: (a, b) => String(a.SortName || a.Name).localeCompare(String(b.SortName || b.Name), 'pt-BR') },
+    ano: { label: 'Ano', fn: (a, b) => (b.ProductionYear || 0) - (a.ProductionYear || 0) },
+    numero: { label: 'Número', fn: (a, b) => a.cfNumber - b.cfNumber },
+    tamanho: { label: 'Tamanho', fn: (a, b) => ((fileInfo(b) || {}).size || 0) - ((fileInfo(a) || {}).size || 0) }
+  };
+
+  async function showCollection(token, arg, query) {
+    renderChrome('colecao');
+    setPage('Coleção', pageHead('Minha coleção'), loading());
+    let lib;
+    try { lib = await loadLibrary(); } catch (error) {
+      if (token !== viewToken || error.status === 401) return;
+      setPage('Coleção', pageHead('Minha coleção'), notice(error.message, 'error'));
+      return;
+    }
+    if (token !== viewToken) return;
+
+    const genre = arg ? decodeURIComponent(arg) : '';
+    let sortKey = 'recentes';
+    try { sortKey = localStorage.getItem('cusiflix-sort') || 'recentes'; } catch (e) {}
+    if (!SORTS[sortKey]) sortKey = 'recentes';
+    let unseenOnly = query.has('naovistos');
+
+    const s = lib.stats;
+    const stats = [`${num(s.count)} ${s.count === 1 ? 'filme' : 'filmes'}`, sizeText(s.size), s.minutes ? `${num(s.minutes / 60)} horas de cinema` : ''].filter(Boolean).join(' · ');
+
+    const chips = el('div', { class: 'cf-chips', role: 'group', 'aria-label': 'Filtrar por gênero' },
+      [{ name: '' }].concat(lib.genres.slice(0, 14)).map((g) => el('a', {
+        class: 'cf-chip', href: g.name ? '#/colecao/' + encodeURIComponent(g.name) : '#/colecao',
+        'aria-current': g.name === genre ? 'true' : null, text: g.name || 'Todos'
       })));
-    const grid = el('ul', { class: 'cf-grid' });
-    const status = el('div', null, el('p', { class: 'cf-loading', text: 'Carregando…' }));
-    const more = el('button', { class: 'cf-btn secondary', type: 'button', text: 'Carregar mais', hidden: true });
-    setPage('Catálogo', head('Catálogo', 'Filmes para assistir ou pedir'), tabs, grid, status, el('div', { class: 'cf-more' }, more));
+    const sort = el('select', { class: 'cf-select', 'aria-label': 'Ordenar' },
+      Object.entries(SORTS).map(([key, s2]) => el('option', { value: key, text: s2.label })));
+    sort.value = sortKey;
+    const unseen = el('input', { type: 'checkbox' });
+    unseen.checked = unseenOnly;
+    const list = el('div');
 
+    function draw() {
+      const items = lib.items
+        .filter((i) => !genre || (i.Genres || []).includes(genre))
+        .filter((i) => !unseenOnly || !(i.UserData && i.UserData.Played))
+        .sort(SORTS[sortKey].fn);
+      list.replaceChildren(items.length ? grid(items.map((i) => libraryPoster(i))) : el('p', { class: 'cf-empty', text: 'Nenhum filme aqui.' }));
+    }
+    sort.addEventListener('change', () => {
+      sortKey = sort.value;
+      try { localStorage.setItem('cusiflix-sort', sortKey); } catch (e) {}
+      draw();
+    });
+    unseen.addEventListener('change', () => { unseenOnly = unseen.checked; draw(); });
+
+    setPage(genre ? `${genre} · Coleção` : 'Coleção',
+      pageHead(genre || 'Minha coleção', stats),
+      el('div', { class: 'cf-toolbar' }, chips,
+        el('div', { class: 'cf-toolbar-end' },
+          el('label', { class: 'cf-check' }, unseen, 'Só não vistos'),
+          el('label', { class: 'cf-sort' }, 'Ordem', sort))),
+      list);
+    draw();
+  }
+
+  /* ---------- catálogo ---------- */
+  async function showCatalog(token) {
+    renderChrome('catalogo');
+    const status = el('div');
+    setPage('Catálogo', pageHead('Catálogo', 'Filmes para assistir ou pedir'), status, loading());
+    await loadLibrary().catch(() => null);
+    let genres = [];
+    try {
+      genres = await seerrCached(`/discover/genreslider/movie?language=${LANG}`, 3600000);
+    } catch (error) {
+      if (token !== viewToken) return;
+      setPage('Catálogo', pageHead('Catálogo', 'Filmes para assistir ou pedir'), seerrProblem(error));
+      return;
+    }
+    if (token !== viewToken) return;
+    for (const g of genres) genreNames.set(String(g.id), g.name);
+
+    const rows = [
+      row({ title: LISTS.alta.title, aside: LISTS.alta.aside, more: '#/catalogo/lista/alta', kind: 'rank', eager: true,
+        load: async () => onlyMovies((await seerrCached(listPath('alta', 1))).results).slice(0, 10).map((r, i) => catalogPoster(r, { rank: i + 1 })) })
+    ];
+    for (const key of ['populares', 'breve', 'aclamados']) {
+      rows.push(row({ title: LISTS[key].title, aside: LISTS[key].aside, more: '#/catalogo/lista/' + key,
+        load: async () => onlyMovies((await seerrCached(listPath(key, 1))).results).map((r) => catalogPoster(r)) }));
+    }
+    for (const g of genres) {
+      rows.push(row({ title: g.name, more: '#/catalogo/genero/' + g.id,
+        load: async () => onlyMovies((await seerrCached(genrePath(g.id, 1))).results).map((r) => catalogPoster(r)) }));
+    }
+    setPage('Catálogo',
+      pageHead('Catálogo', 'Filmes para assistir ou pedir', el('a', { class: 'cf-btn secondary', href: '#/busca', text: 'Buscar um filme' })),
+      ...rows);
+  }
+
+  async function showList(token, kind, arg) {
+    renderChrome('catalogo');
+    let title;
+    let aside = 'No catálogo';
+    let pathFor;
+    if (kind === 'genero') {
+      if (!genreNames.size) {
+        try { (await seerrCached(`/discover/genreslider/movie?language=${LANG}`, 3600000)).forEach((g) => genreNames.set(String(g.id), g.name)); } catch (e) { /* name stays generic */ }
+        if (token !== viewToken) return;
+      }
+      title = genreNames.get(String(arg)) || 'Gênero';
+      pathFor = (page) => genrePath(arg, page);
+    } else {
+      const list = LISTS[arg] || LISTS.alta;
+      title = list.title;
+      aside = list.aside;
+      pathFor = (page) => listPath(LISTS[arg] ? arg : 'alta', page);
+    }
+    const items = grid([]);
+    const status = el('div', null, loading());
+    const more = el('button', { class: 'cf-btn secondary', type: 'button', text: 'Carregar mais', hidden: true });
+    setPage(title, el('a', { class: 'cf-back', href: '#/catalogo', text: '← Catálogo' }), pageHead(title, aside), items, status, el('div', { class: 'cf-more' }, more));
     await loadLibrary().catch(() => null);
     if (token !== viewToken) return;
+
     let page = 0;
     let total = 1;
     const seen = new Set();
     async function next() {
       more.disabled = true;
       try {
-        const data = await seerr(`${tab[2]}?page=${page + 1}&language=${LANG}`);
+        const data = await seerrCached(pathFor(page + 1));
         if (token !== viewToken) return;
         page = data.page || page + 1;
         total = data.totalPages || page;
-        const movies = (data.results || []).filter((r) => (r.mediaType || 'movie') === 'movie' && !seen.has(r.id));
+        const movies = onlyMovies(data.results).filter((r) => !seen.has(r.id));
         movies.forEach((r) => seen.add(r.id));
-        grid.append(...movies.map(catalogCard));
-        status.replaceChildren(grid.children.length ? '' : el('p', { class: 'cf-empty', text: 'Nada por aqui.' }));
+        items.append(...movies.map((r) => catalogPoster(r)));
+        status.replaceChildren(items.children.length ? '' : el('p', { class: 'cf-empty', text: 'Nada por aqui.' }));
         more.hidden = page >= total;
       } catch (error) {
         if (token !== viewToken) return;
@@ -460,43 +828,120 @@
     await next();
   }
 
-  async function showSearch(token, query) {
+  /* ---------- busca ---------- */
+  async function showSearch(token, initial) {
     renderChrome('busca');
-    const results = el('div', null, el('p', { class: 'cf-loading', text: 'Buscando…' }));
-    setPage('Busca', head('Busca', `“${query}”`, query), results);
-
-    const [lib, found] = await Promise.allSettled([
-      loadLibrary(),
-      seerr(`/search?query=${encodeURIComponent(query)}&page=1&language=${LANG}`)
-    ]);
+    const input = el('input', { class: 'cf-search-input', type: 'search', placeholder: 'Título de um filme…', 'aria-label': 'Buscar um filme', value: initial || '', autocomplete: 'off' });
+    const results = el('div', { class: 'cf-results', 'aria-live': 'polite' });
+    setPage('Buscar', pageHead('Buscar', 'Na coleção e no catálogo'),
+      el('form', { class: 'cf-search', role: 'search', onsubmit: (e) => { e.preventDefault(); run(input.value); } }, input),
+      results);
+    input.focus();
+    await loadLibrary().catch(() => null);
     if (token !== viewToken) return;
 
-    const sections = [];
-    const words = query.toLocaleLowerCase('pt-BR');
-    if (lib.status === 'fulfilled') {
-      const local = lib.value.items.filter((i) => (i.Name || '').toLocaleLowerCase('pt-BR').includes(words)
-        || (i.OriginalTitle || '').toLocaleLowerCase('pt-BR').includes(words));
-      if (local.length) {
-        sections.push(el('section', { class: 'cf-section' }, el('h2', { text: 'No seu servidor' }),
-          el('ul', { class: 'cf-grid' }, local.map(libraryCard))));
+    let timer = null;
+    let runId = 0;
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => run(input.value), 380); });
+    if (initial) run(initial);
+
+    async function run(raw) {
+      const q = raw.trim();
+      const id = ++runId;
+      history.replaceState(null, '', q ? '#/busca/' + encodeURIComponent(q) : '#/busca');
+      if (q.length < 2) { results.replaceChildren(); return; }
+      results.replaceChildren(el('p', { class: 'cf-loading', text: 'Buscando…' }));
+      const words = q.toLocaleLowerCase(LANG);
+      const local = library ? library.items.filter((i) => [i.Name, i.OriginalTitle].some((t) => (t || '').toLocaleLowerCase(LANG).includes(words))) : [];
+      let found;
+      let problem = null;
+      try { found = await seerr(`/search?query=${encodeURIComponent(q)}&page=1&language=${LANG}`); } catch (error) { problem = error; }
+      if (token !== viewToken || id !== runId) return;
+      const sections = [];
+      if (local.length) sections.push(el('section', { class: 'cf-block' }, el('h2', { text: 'Na sua coleção' }), grid(local.map((i) => libraryPoster(i)))));
+      if (found) {
+        const movies = onlyMovies(found.results);
+        sections.push(el('section', { class: 'cf-block' }, el('h2', { text: 'No catálogo' }),
+          movies.length ? grid(movies.map((r) => catalogPoster(r))) : el('p', { class: 'cf-empty', text: 'Nenhum filme encontrado.' })));
+      } else if (problem) {
+        const p = seerrProblem(problem);
+        if (p) sections.push(p);
       }
+      if (!sections.length) sections.push(el('p', { class: 'cf-empty', text: 'Nenhum filme encontrado.' }));
+      results.replaceChildren(...sections);
     }
-    if (found.status === 'fulfilled') {
-      const movies = (found.value.results || []).filter((r) => r.mediaType === 'movie');
-      sections.push(el('section', { class: 'cf-section' }, el('h2', { text: 'No catálogo' }),
-        movies.length ? el('ul', { class: 'cf-grid' }, movies.map(catalogCard)) : el('p', { class: 'cf-empty', text: 'Nenhum filme encontrado.' })));
-    } else {
-      const problem = seerrProblem(found.reason);
-      if (problem) sections.push(problem);
-    }
-    if (!sections.length) sections.push(el('p', { class: 'cf-empty', text: 'Nenhum filme encontrado.' }));
-    results.replaceChildren(...sections);
   }
 
-  /* Detail page. Seerr gives the catalogue data; Jellyfin gives the file. */
+  /* ---------- página do filme ---------- */
+  function pickTrailer(videos) {
+    const list = (videos || []).filter((v) => v.site === 'YouTube' && /^[\w-]{6,20}$/.test(v.key || ''));
+    return list.find((v) => v.type === 'Trailer') || list.find((v) => v.type === 'Teaser') || null;
+  }
+
+  function modelFromSeerr(m, item) {
+    const crew = (m.credits && m.credits.crew) || [];
+    const byJob = (jobs) => unique(crew.filter((c) => jobs.includes(c.job)).map((c) => c.name));
+    return {
+      title: m.title,
+      original: m.originalTitle && m.originalTitle !== m.title ? m.originalTitle : '',
+      year: year(m.releaseDate),
+      runtime: m.runtime || (item && item.RunTimeTicks ? item.RunTimeTicks / 6e8 : 0),
+      genres: (m.genres || []).map((g) => g.name),
+      tagline: m.tagline,
+      overview: m.overview || (item && item.Overview),
+      poster: m.posterPath ? TMDB + 'w500' + m.posterPath : jfImage(item, 'Primary', { h: 750 }),
+      backdrop: m.backdropPath ? TMDB + 'w1280' + m.backdropPath : jfImage(item, 'Backdrop', { w: 1600 }),
+      rating: m.voteAverage,
+      directors: byJob(['Director']),
+      writers: byJob(['Screenplay', 'Writer']),
+      source: byJob(['Novel', 'Author', 'Book', 'Story', 'Characters', 'Comic Book', 'Original Story']),
+      photography: byJob(['Director of Photography']),
+      music: byJob(['Original Music Composer', 'Music']),
+      countries: unique((m.productionCountries || []).map((c) => intlName(c.iso_3166_1, 'region') || c.name)),
+      language: capital(intlName(m.originalLanguage, 'language')),
+      release: m.releaseDate,
+      collection: m.collection && m.collection.name,
+      cast: ((m.credits && m.credits.cast) || []).slice(0, 16).map((c) => ({ name: c.name, role: c.character, img: c.profilePath ? TMDB + 'w185' + c.profilePath : null })),
+      trailer: pickTrailer(m.relatedVideos),
+      tmdbId: m.id,
+      mediaInfo: m.mediaInfo || null,
+      item
+    };
+  }
+
+  function modelFromJellyfin(item) {
+    const people = item.People || [];
+    return {
+      title: item.Name,
+      original: item.OriginalTitle && item.OriginalTitle !== item.Name ? item.OriginalTitle : '',
+      year: item.ProductionYear,
+      runtime: item.RunTimeTicks ? item.RunTimeTicks / 6e8 : 0,
+      genres: item.Genres || [],
+      tagline: (item.Taglines || [])[0],
+      overview: item.Overview,
+      poster: jfImage(item, 'Primary', { h: 750 }),
+      backdrop: jfImage(item, 'Backdrop', { w: 1600 }),
+      rating: item.CommunityRating,
+      directors: people.filter((p) => p.Type === 'Director').map((p) => p.Name),
+      writers: people.filter((p) => p.Type === 'Writer').map((p) => p.Name),
+      source: [], photography: [], music: [],
+      countries: item.ProductionLocations || [],
+      language: '',
+      release: item.PremiereDate,
+      cast: people.filter((p) => p.Type === 'Actor').slice(0, 16).map((p) => ({
+        name: p.Name, role: p.Role,
+        img: p.PrimaryImageTag ? `${SERVER}/Items/${p.Id}/Images/Primary?maxHeight=280&quality=85&tag=${p.PrimaryImageTag}` : null
+      })),
+      trailer: null,
+      tmdbId: item.ProviderIds && item.ProviderIds.Tmdb,
+      mediaInfo: null,
+      item
+    };
+  }
+
   async function showMovie(token, tmdbId) {
     renderChrome('filme');
-    setPage('Filme', el('p', { class: 'cf-loading cf-detail', text: 'Carregando…' }));
+    setPage('Filme', el('div', { class: 'cf-film-art cf-skel-art' }), loading());
     const [lib, movie] = await Promise.allSettled([
       loadLibrary(),
       seerr(`/movie/${encodeURIComponent(tmdbId)}?language=${LANG}`)
@@ -505,8 +950,8 @@
 
     if (movie.status === 'rejected') {
       const item = lib.status === 'fulfilled' ? lib.value.byTmdb.get(String(tmdbId)) : null;
-      if (item) return renderDetail(token, fromJellyfin(item), seerrProblem(movie.reason));
-      main.replaceChildren(backLink(), seerrProblem(movie.reason) || notice('Filme não encontrado.', 'error'));
+      if (item) return renderFilm(token, modelFromJellyfin(item), seerrProblem(movie.reason));
+      setPage('Filme', el('a', { class: 'cf-back', href: '#/', text: '← Início' }), seerrProblem(movie.reason) || notice('Filme não encontrado.', 'error'));
       return;
     }
     const m = movie.value;
@@ -517,117 +962,114 @@
       item = await jf(`/Items/${encodeURIComponent(info.jellyfinMediaId)}?userId=${session.userId}`).catch(() => null);
       if (token !== viewToken) return;
     }
-    const crew = (m.credits && m.credits.crew) || [];
-    const cast = (m.credits && m.credits.cast) || [];
-    renderDetail(token, {
-      title: m.title,
-      original: m.originalTitle && m.originalTitle !== m.title ? m.originalTitle : '',
-      year: year(m.releaseDate),
-      runtime: m.runtime,
-      genres: (m.genres || []).map((g) => g.name),
-      tagline: m.tagline,
-      overview: m.overview,
-      poster: m.posterPath ? TMDB + 'w500' + m.posterPath : (item ? jfImage(item, 'Primary', 750) : null),
-      rating: m.voteAverage,
-      directors: crew.filter((c) => c.job === 'Director').map((c) => c.name),
-      cast: cast.slice(0, 6).map((c) => c.name),
-      tmdbId: m.id,
-      mediaInfo: info,
-      item
-    });
+    renderFilm(token, modelFromSeerr(m, item));
   }
 
   async function showItem(token, id) {
     renderChrome('filme');
-    setPage('Filme', el('p', { class: 'cf-loading cf-detail', text: 'Carregando…' }));
+    setPage('Filme', el('div', { class: 'cf-film-art cf-skel-art' }), loading());
     try {
+      await loadLibrary().catch(() => null);
       const item = await jf(`/Items/${encodeURIComponent(id)}?userId=${session.userId}`);
       if (token !== viewToken) return;
-      renderDetail(token, fromJellyfin(item));
+      const known = library && library.byId.get(normalizeId(item.Id));
+      if (known) item.cfNumber = known.cfNumber;
+      renderFilm(token, modelFromJellyfin(item));
     } catch (error) {
       if (token !== viewToken || error.status === 401) return;
-      main.replaceChildren(backLink(), notice(error.message, 'error'));
+      setPage('Filme', el('a', { class: 'cf-back', href: '#/colecao', text: '← Coleção' }), notice(error.message, 'error'));
     }
   }
 
-  function fromJellyfin(item) {
-    return {
-      title: item.Name,
-      original: item.OriginalTitle && item.OriginalTitle !== item.Name ? item.OriginalTitle : '',
-      year: item.ProductionYear,
-      runtime: item.RunTimeTicks ? item.RunTimeTicks / 6e8 : 0,
-      genres: item.Genres || [],
-      tagline: (item.Taglines || [])[0],
-      overview: item.Overview,
-      poster: jfImage(item, 'Primary', 750),
-      rating: item.CommunityRating,
-      directors: [],
-      cast: [],
-      tmdbId: item.ProviderIds && item.ProviderIds.Tmdb,
-      mediaInfo: null,
-      item
-    };
+  function credit(label, value) {
+    if (!value || (Array.isArray(value) && !value.length)) return [];
+    return [el('dt', { text: label }), el('dd', { text: Array.isArray(value) ? value.join(', ') : value })];
   }
 
-  function backLink() {
-    return el('a', { class: 'cf-back', href: '#/', onclick: (e) => { if (history.length > 1) { e.preventDefault(); history.back(); } }, text: '← Voltar' });
-  }
-
-  function renderDetail(token, m, extra) {
+  function renderFilm(token, m, extra) {
     clearTimeout(refreshTimer);
     document.title = m.title + ' · cusiflix';
-    const facts = [m.year, minutesText(m.runtime), m.genres.slice(0, 3).join(', '),
-      m.rating ? '★ ' + Number(m.rating).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : ''].filter(Boolean).join(' · ');
-
+    const item = m.item;
+    const file = fileInfo(item);
+    const facts = [m.year, minutesText(m.runtime), m.genres.slice(0, 3).join(', '), m.countries[0]].filter(Boolean).join(' · ');
     const actions = el('div', { class: 'cf-actions' });
     const status = el('div', { class: 'cf-status', 'aria-live': 'polite' });
-    const item = m.item;
 
     if (item) {
-      const ud = item.UserData || {};
-      const resumeAt = ud.PlaybackPositionTicks && !ud.Played ? ud.PlaybackPositionTicks / 1e7 : 0;
-      if (resumeAt > 30) {
-        actions.append(
-          el('button', { class: 'cf-btn', type: 'button', text: `▶ Continuar de ${clock(resumeAt)}`, onclick: () => play(item, resumeAt) }),
-          el('button', { class: 'cf-btn secondary', type: 'button', text: 'Do começo', onclick: () => play(item, 0) }));
-      } else {
-        actions.append(el('button', { class: 'cf-btn', type: 'button', text: '▶ Assistir', onclick: () => play(item, 0) }));
-      }
-      const file = fileInfo(item);
+      actions.append(...playButtons(item).filter(Boolean));
       if (session.canDownload) {
         actions.append(el('a', {
           class: 'cf-btn secondary', download: '',
           href: `${SERVER}/Items/${item.Id}/Download?ApiKey=${encodeURIComponent(session.token)}`,
-          text: file && file.size ? `↓ Baixar (${sizeText(file.size)})` : '↓ Baixar'
+          text: file && file.size ? `↓ Baixar · ${sizeText(file.size)}` : '↓ Baixar'
         }));
-      }
-      status.append(el('span', { class: 'cf-badge ok', text: ud.Played ? 'No servidor · já visto' : 'No servidor' }));
-      if (file) {
-        const parts = [file.resolution, file.format, sizeText(file.size)].filter(Boolean);
-        if (parts.length) status.append(el('p', { class: 'cf-hint', text: 'Arquivo: ' + parts.join(' · ') }));
       }
     } else if (m.tmdbId) {
       fillRequestState(token, m, actions, status);
     }
+    if (m.trailer) {
+      actions.append(el('button', { class: 'cf-btn secondary', type: 'button', text: 'Trailer', onclick: () => openTrailer(m.trailer.key, m.title) }));
+    }
 
-    const people = [];
-    if (m.directors.length) people.push(el('dt', { text: 'Direção' }), el('dd', { text: m.directors.join(', ') }));
-    if (m.cast.length) people.push(el('dt', { text: 'Elenco' }), el('dd', { text: m.cast.join(', ') }));
+    const eyebrow = item
+      ? [spine(item), 'Na coleção', (item.UserData && item.UserData.Played) ? 'Visto' : ''].filter(Boolean).join(' · ')
+      : 'Catálogo';
+    const rating = m.rating ? num(m.rating, 1) + ' / 10' : '';
 
-    main.replaceChildren(el('article', { class: 'cf-detail' },
-      backLink(),
-      el('div', { class: 'cf-detail-grid' },
-        el('div', null, m.poster ? el('img', { class: 'cf-detail-poster', src: m.poster, alt: 'Pôster de ' + m.title }) : null),
-        el('div', null,
-          el('h1', { text: m.title }),
+    const credits = el('dl', { class: 'cf-credits' },
+      credit('Direção', m.directors),
+      credit('Roteiro', m.writers.slice(0, 4)),
+      credit('Obra original', m.source.slice(0, 2)),
+      credit('Fotografia', m.photography.slice(0, 2)),
+      credit('Música', m.music.slice(0, 2)),
+      credit('Elenco', m.cast.slice(0, 6).map((c) => c.name)),
+      credit(m.countries.length > 1 ? 'Países' : 'País', m.countries),
+      credit('Idioma original', m.language),
+      credit('Lançamento', dateText(m.release)),
+      credit('Duração', minutesText(m.runtime)),
+      credit('Nota do público', rating),
+      credit('Coleção', m.collection),
+      item ? credit('Arquivo', file ? [file.resolution, file.format, sizeText(file.size)].filter(Boolean).join(' · ') : '') : [],
+      item ? credit('Na coleção desde', dateText(item.DateCreated)) : []);
+
+    const nodes = [
+      el('div', { class: 'cf-film-art' + (m.backdrop ? '' : ' cf-no-art') }, picture(m.backdrop, '')),
+      el('div', { class: 'cf-film-head' },
+        el('div', { class: 'cf-film-poster' }, m.poster ? el('img', { src: m.poster, alt: 'Pôster de ' + m.title }) : el('span', { class: 'cf-poster-empty', text: m.title })),
+        el('div', { class: 'cf-film-main' },
+          el('p', { class: 'cf-eyebrow', text: eyebrow }),
+          el('h1', { class: 'cf-film-title', text: m.title }),
           m.original ? el('p', { class: 'cf-original', text: m.original }) : null,
+          m.directors.length ? el('p', { class: 'cf-byline' }, 'Direção de ', el('span', { class: 'cf-byline-name', text: sentenceList(m.directors) })) : null,
           facts ? el('p', { class: 'cf-facts', text: facts }) : null,
-          m.tagline ? el('p', { class: 'cf-tagline', text: m.tagline }) : null,
-          m.overview ? el('p', { class: 'cf-overview', text: m.overview }) : el('p', { class: 'cf-overview cf-empty', text: 'Sem sinopse.' }),
           actions,
           status,
-          extra || null,
-          people.length ? el('dl', { class: 'cf-people' }, people) : null))));
+          extra || null)),
+      el('section', { class: 'cf-sec' },
+        el('header', { class: 'cf-sec-head' }, el('h2', { text: 'Sinopse' })),
+        el('div', { class: 'cf-sec-body' },
+          m.tagline ? el('p', { class: 'cf-tagline', text: m.tagline }) : null,
+          el('p', { class: 'cf-overview' + (m.overview ? '' : ' cf-empty'), text: m.overview || 'Sem sinopse.' }))),
+      credits.children.length ? el('section', { class: 'cf-sec' },
+        el('header', { class: 'cf-sec-head' }, el('h2', { text: 'Ficha técnica' })),
+        el('div', { class: 'cf-sec-body' }, credits)) : null,
+      row({ title: 'Elenco', kind: 'person', items: m.cast.map(personCard) })
+    ];
+    if (m.tmdbId && seerrState !== 'off') {
+      nodes.push(row({
+        title: 'Você também pode gostar', aside: 'Recomendações',
+        load: async () => {
+          let data = await seerrCached(`/movie/${m.tmdbId}/recommendations?page=1&language=${LANG}`);
+          let movies = onlyMovies(data.results);
+          if (!movies.length) {
+            data = await seerrCached(`/movie/${m.tmdbId}/similar?page=1&language=${LANG}`);
+            movies = onlyMovies(data.results);
+          }
+          return movies.slice(0, 20).map((r) => catalogPoster(r));
+        }
+      }));
+    }
+    main.replaceChildren(el('article', { class: 'cf-film' }, nodes.filter(Boolean)));
   }
 
   function fillRequestState(token, m, actions, status) {
@@ -639,19 +1081,19 @@
         const done = Math.max(0, Math.min(1, (dl.size - dl.sizeLeft) / dl.size));
         const eta = dl.estimatedCompletionTime ? new Date(dl.estimatedCompletionTime) : null;
         status.append(
-          el('span', { class: 'cf-badge wait', text: `Baixando · ${Math.round(done * 100)}% de ${gb(dl.size)}` }),
+          el('span', { class: 'cf-badge wait', text: `Baixando · ${Math.round(done * 100)}% de ${sizeText(dl.size)}` }),
           el('div', { class: 'cf-bar' }, el('span', { style: `width:${(done * 100).toFixed(1)}%` })),
-          eta && !isNaN(eta) ? el('p', { class: 'cf-hint', text: 'Previsão: ' + eta.toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }) : null);
+          eta && !isNaN(eta) ? el('p', { class: 'cf-hint', text: 'Previsão: ' + eta.toLocaleString(LANG, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }) : null);
       } else {
         status.append(el('span', { class: 'cf-badge wait', text: code === STATUS.PENDING ? 'Pedido, esperando aprovação' : 'Pedido · procurando o arquivo' }),
-          el('p', { class: 'cf-hint', text: 'Assim que terminar de baixar, os botões de assistir e baixar aparecem aqui.' }));
+          el('p', { class: 'cf-hint', text: 'Quando terminar de baixar, os botões de assistir e baixar aparecem aqui.' }));
       }
       // Volta a olhar sozinho enquanto a página estiver aberta.
       refreshTimer = setTimeout(() => { if (token === viewToken) route(); }, 20000);
       return;
     }
     if (code === STATUS.AVAILABLE || code === STATUS.PARTIAL) {
-      status.append(el('span', { class: 'cf-badge ok', text: 'No servidor' }),
+      status.append(el('span', { class: 'cf-badge ok', text: 'Na coleção' }),
         el('p', { class: 'cf-hint', text: 'O Jellyfin ainda está organizando o arquivo. Tente de novo em alguns minutos.' }));
       return;
     }
@@ -666,6 +1108,7 @@
         button.textContent = 'Pedindo…';
         try {
           await seerr('/request', { method: 'POST', body: { mediaType: 'movie', mediaId: Number(m.tmdbId) } });
+          cache.clear();
           if (token === viewToken) route();
         } catch (error) {
           button.disabled = false;
@@ -677,6 +1120,37 @@
     actions.append(button);
     status.append(el('p', { class: 'cf-hint', text: 'O pedido vai para o Seerr, que manda o Radarr procurar e baixar.' }));
   }
+
+  /* ---------- trailer ---------- */
+  const modal = document.querySelector('.cf-modal');
+  const modalFrame = modal.querySelector('.cf-modal-frame');
+  const modalTitle = modal.querySelector('.cf-modal-title');
+  let modalReturn = null;
+
+  function openTrailer(key, title) {
+    modalReturn = document.activeElement;
+    modalTitle.textContent = 'Trailer · ' + title;
+    modalFrame.replaceChildren(el('iframe', {
+      src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&modestbranding=1`,
+      title: 'Trailer de ' + title,
+      allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen',
+      allowfullscreen: true,
+      referrerpolicy: 'strict-origin-when-cross-origin'
+    }));
+    modal.hidden = false;
+    document.body.classList.add('cf-playing');
+    modal.querySelector('.cf-modal-close').focus();
+  }
+
+  function closeTrailer() {
+    if (modal.hidden) return;
+    modalFrame.replaceChildren();
+    modal.hidden = true;
+    document.body.classList.remove('cf-playing');
+    if (modalReturn && modalReturn.focus) modalReturn.focus();
+  }
+  modal.querySelector('.cf-modal-close').addEventListener('click', closeTrailer);
+  modal.addEventListener('click', (event) => { if (event.target === modal) closeTrailer(); });
 
   /* ---------- player ---------- */
   const player = document.querySelector('.cf-player');
@@ -898,18 +1372,25 @@
     video.removeAttribute('src');
     video.replaceChildren();
     video.load();
-    playback = null;
     if (!silent) {
       player.hidden = true;
       document.body.classList.remove('cf-playing');
       playerNotice('');
       library = null; // posição e "visto" mudaram
-      route();
+      route({ keepScroll: true });
     }
   }
 
   player.querySelector('.cf-player-close').addEventListener('click', () => stop(false));
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !player.hidden && !document.fullscreenElement) stop(false); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      if (!modal.hidden) closeTrailer();
+      else if (!player.hidden && !document.fullscreenElement) stop(false);
+    } else if (event.key === '/' && session && player.hidden && modal.hidden && !/input|textarea|select/i.test((document.activeElement || {}).tagName || '')) {
+      event.preventDefault();
+      location.hash = '#/busca';
+    }
+  });
   qualitySelect.addEventListener('change', () => {
     try { localStorage.setItem('cusiflix-quality', qualitySelect.value); } catch (e) {}
     if (playback) play(playback.item, currentPosition());
@@ -928,22 +1409,31 @@
   });
 
   /* ---------- router ---------- */
-  function route() {
+  function route(opts) {
     clearTimeout(refreshTimer);
+    closeTrailer();
     const token = ++viewToken;
     if (!player.hidden && playback === null) { player.hidden = true; document.body.classList.remove('cf-playing'); }
     if (!session) { showLogin(); return; }
-    const parts = location.hash.replace(/^#\/?/, '').split('/');
-    const [page, arg] = [parts[0], parts.slice(1).join('/')];
-    window.scrollTo(0, 0);
-    if (page === 'catalogo') showCatalog(token, arg);
-    else if (page === 'busca' && arg) showSearch(token, decodeURIComponent(arg));
+    const [path, search] = location.hash.replace(/^#\/?/, '').split('?');
+    const parts = path.split('/');
+    const page = parts[0];
+    const arg = parts.slice(1).join('/');
+    const query = new URLSearchParams(search || '');
+    const y = window.scrollY;
+    if (!(opts && opts.keepScroll)) window.scrollTo(0, 0);
+    if (page === 'colecao') showCollection(token, arg, query);
+    else if (page === 'catalogo' && parts[1] === 'lista') showList(token, 'lista', parts[2]);
+    else if (page === 'catalogo' && parts[1] === 'genero') showList(token, 'genero', parts[2]);
+    else if (page === 'catalogo') showCatalog(token);
+    else if (page === 'busca') showSearch(token, arg ? decodeURIComponent(arg) : '');
     else if (page === 'filme' && arg) showMovie(token, arg);
     else if (page === 'item' && arg) showItem(token, arg);
     else showHome(token);
+    if (opts && opts.keepScroll) requestAnimationFrame(() => window.scrollTo(0, y));
   }
 
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => route());
   renderChrome();
   route();
 })();

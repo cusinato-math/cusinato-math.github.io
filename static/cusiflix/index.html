@@ -10,9 +10,10 @@
   <title>cusiflix</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://image.tmdb.org">
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/editorial.css?v=9">
-  <link rel="stylesheet" href="cusiflix.css?v=2">
+  <link rel="stylesheet" href="cusiflix.css?v=3">
   <script>
     (function () {
       var choice;
@@ -22,7 +23,7 @@
     })();
   </script>
   <script defer src="/js/editorial.js?v=6"></script>
-  <script defer src="cusiflix.js?v=2"></script>
+  <script defer src="cusiflix.js?v=3"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Pular para o conteúdo</a>
@@ -42,8 +43,10 @@
     </div>
     <div class="nav-band">
       <nav class="site-nav container" aria-label="Navegação do cusiflix" hidden>
-        <a href="#/" data-route="home">Meus filmes</a>
+        <a href="#/" data-route="home">Início</a>
+        <a href="#/colecao" data-route="colecao">Coleção</a>
         <a href="#/catalogo" data-route="catalogo">Catálogo</a>
+        <a href="#/busca" data-route="busca">Buscar</a>
       </nav>
     </div>
   </header>
@@ -66,9 +69,20 @@
     </div>
   </div>
 
+  <div class="cf-modal" role="dialog" aria-modal="true" aria-label="Trailer" hidden>
+    <div class="cf-modal-box">
+      <div class="cf-modal-bar">
+        <span class="cf-modal-title"></span>
+        <button type="button" class="cf-modal-close" aria-label="Fechar o trailer">Fechar ✕</button>
+      </div>
+      <div class="cf-modal-frame"></div>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <div class="container footer-content">
-      <span>cusiflix · servidor de casa</span>
+      <span>cusiflix · cinemateca de casa</span>
+      <span>Dados do catálogo: <a href="https://www.themoviedb.org/" rel="noopener" target="_blank">TMDB</a></span>
       <a href="/">cusinato.mat.br</a>
     </div>
   </footer>
