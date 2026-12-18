@@ -1396,7 +1396,8 @@
     const transcode = hevc
       ? { Container: 'mp4', Type: 'Video', VideoCodec: 'hevc,h264', AudioCodec: 'aac,mp3' }
       : { Container: 'ts', Type: 'Video', VideoCodec: 'h264', AudioCodec: 'aac,mp3' };
-    Object.assign(transcode, { Protocol: 'hls', Context: 'Streaming', MaxAudioChannels: '2', MinSegments: 1, BreakOnNonKeyFrames: true });
+    // Pedaços de 3 s (o padrão é 6): o primeiro fica pronto mais cedo e o vídeo começa antes.
+    Object.assign(transcode, { Protocol: 'hls', Context: 'Streaming', MaxAudioChannels: '2', MinSegments: 1, SegmentLength: 3, BreakOnNonKeyFrames: true });
 
     return {
       Name: CLIENT,
@@ -1470,7 +1471,7 @@
     playerTitle.textContent = item.Name;
     fillQualities(item);
     const quality = selectedQuality();
-    playerNotice(quality.height ? `Preparando o vídeo em ${quality.label}… o notebook converte na hora, pode demorar um pouco.` : 'Preparando o vídeo…');
+    playerNotice(quality.height ? `Preparando o vídeo em ${quality.label}… o notebook converte na hora, pode demorar um pouco.` : 'Preparando o vídeo… o notebook leva alguns segundos para começar a enviar.');
 
     let info;
     try {
