@@ -144,9 +144,11 @@
         <span class="section-aside">Семинары и конференции</span>
       </div>
       <ol class="entry-list talk-list">
-        {{- range $index, $talk := site.Data.localized.ru.talks -}}
+        {{- $talks := site.Data.localized.ru.talks -}}
+        {{- $count := len $talks -}}
+        {{- range $index, $talk := collections.Reverse $talks -}}
         <li class="entry">
-          <span class="entry-index">{{ printf "%02d" (add $index 1) }}</span>
+          <span class="entry-index">{{ printf "%02d" (sub $count $index) }}</span>
           <div class="entry-content">
             <h3 class="entry-title">{{ $talk.title }}</h3>
             <p class="entry-meta">{{ $talk.event }} <span class="meta-separator">·</span> {{ $talk.date }}{{ with $talk.time }}, {{ . }}{{ end }}</p>
