@@ -641,6 +641,64 @@
     return { size: source.Size || 0, height: v.Height || 0, resolution: resolutionLabel(v.Width, v.Height), format: format.toUpperCase() };
   }
 
+  // Legendas embutidas já vêm dentro do arquivo baixado. As que ficam ao lado
+  // do filme (.srt do Bazarr ou do Drive) precisam ser baixadas à parte, com o
+  // mesmo nome do vídeo, para o VLC achá-las sozinho.
+  const SUB_EXT = { subrip: 'srt', srt: 'srt', ass: 'ass', ssa: 'ssa', webvtt: 'vtt', vtt: 'vtt' };
+  const SUB_LANG = { por: 'português', pob: 'português', pt: 'português', 'pt-br': 'português', eng: 'inglês', en: 'inglês',
+    spa: 'espanhol', es: 'espanhol', fre: 'francês', fra: 'francês', fr: 'francês', ita: 'italiano', it: 'italiano',
+    ger: 'alemão', deu: 'alemão', de: 'alemão' };
+
+  function streamsOf(item) { return (((item && item.MediaSources) || [])[0] || {}).MediaStreams || []; }
+  function baseName(path) { return String(path || '').split(/[\\/]/).pop(); }
+
+  async function addSubtitleDownloads(token, item, download) {
+    let full = item;
+    // A cópia guardada da coleção não traz as faixas; busca o filme inteiro.
+    if (!streamsOf(item).some((s) => s.Type === 'Audio')) {
+      full = await jf(`/Items/${encodeURIComponent(item.Id)}?userId=${session.userId}`).catch(() => null);
+    }
+    if (!full || token !== viewToken) return;
+    const source = (full.MediaSources || [])[0];
+    const subs = streamsOf(full).filter((s) => s.Type === 'Subtitle' && s.IsExternal && s.IsTextSubtitleStream !== false);
+    if (!source || !subs.length) return;
+    const isPt = (s) => SUB_LANG[(s.Language || '').toLowerCase()] === 'português';
+    subs.sort((a, b) => isPt(b) - isPt(a));
+    const video = baseName(source.Path).replace(/\.[^.]+$/, '') || full.Name || 'filme';
+    const several = subs.length > 1;
+    const buttons = subs.map((s) => {
+      const ext = SUB_EXT[(s.Codec || '').toLowerCase()] || 'srt';
+      const lang = (s.Language || '').toLowerCase();
+      const own = baseName(s.Path);
+      const name = own ? own.replace(/\.[^.]+$/, '') + '.' + ext : `${video}${lang ? '.' + lang : ''}.${ext}`;
+      const url = `${SERVER}/Videos/${full.Id}/${source.Id}/Subtitles/${s.Index}/Stream.${ext}`;
+      const label = several ? `↓ Legenda · ${SUB_LANG[lang] || s.Language || 'sem idioma'}` : '↓ Legenda';
+      const button = el('button', { class: 'cf-btn secondary', type: 'button', text: label });
+      button.addEventListener('click', () => saveSubtitle(button, label, url, name));
+      return button;
+    });
+    download.after(...buttons);
+  }
+
+  async function saveSubtitle(button, label, url, name) {
+    button.disabled = true;
+    button.textContent = 'Baixando legenda…';
+    try {
+      const res = await fetch(url, { headers: { Authorization: authHeader() } });
+      if (!res.ok) throw new Error(res.status);
+      const href = URL.createObjectURL(await res.blob());
+      const link = el('a', { href, download: name, hidden: true });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 30000);
+      button.textContent = label;
+    } catch (e) {
+      button.textContent = 'Legenda falhou · tentar de novo';
+    }
+    button.disabled = false;
+  }
+
   function resumeSeconds(item) {
     const ud = (item && item.UserData) || {};
     return ud.PlaybackPositionTicks && !ud.Played ? ud.PlaybackPositionTicks / 1e7 : 0;
@@ -1378,11 +1436,13 @@
     if (item) {
       actions.append(...playButtons(item).filter(Boolean));
       if (session.canDownload) {
-        actions.append(el('a', {
+        const download = el('a', {
           class: 'cf-btn secondary', download: '',
           href: `${SERVER}/Items/${item.Id}/Download?ApiKey=${encodeURIComponent(session.token)}`,
           text: file && file.size ? `↓ Baixar · ${sizeText(file.size)}` : '↓ Baixar'
-        }));
+        });
+        actions.append(download);
+        addSubtitleDownloads(token, item, download);
       }
     } else if (m.tmdbId) {
       fillRequestState(token, m, actions, status);
