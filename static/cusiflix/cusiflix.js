@@ -1627,6 +1627,9 @@
         await jf('/Users/Me'); // se a sessão expirou, isso leva ao login
         throw new ApiError(401, 'Sua conta do Jellyfin não tem permissão para apagar filmes.');
       }
+      if (error.status === 500) {
+        throw new ApiError(500, 'O Jellyfin não conseguiu apagar a pasta do filme no notebook (falta permissão na pasta). Arrume as permissões no notebook e tente de novo.');
+      }
       gone(error);
     }
     if (mediaId) await seerrDelete(`/media/${mediaId}`).catch(gone);
