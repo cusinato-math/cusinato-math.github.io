@@ -310,6 +310,8 @@ body.cf-playing { overflow: hidden; }
 .cf-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-top: 18px; color: var(--muted); font: 400 16px/1.5 var(--sans); }
 .cf-clear { padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: .2em; }
 .cf-clear:hover { color: var(--accent-hover); text-decoration-color: currentColor; }
+.cf-clear.cf-clear-danger, .cf-clear.cf-clear-danger:hover { color: var(--cf-danger); }
+.cf-dialog .cf-dialog-names { color: var(--muted); font: 400 15.5px/1.5 var(--sans); }
 
 /* Search */
 .cf-search { margin-top: 24px; }

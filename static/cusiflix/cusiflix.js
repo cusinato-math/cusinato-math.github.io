@@ -1129,6 +1129,8 @@
       state.seen, (v) => { state.seen = v; update(); });
     const summary = el('div', { class: 'cf-summary', 'aria-live': 'polite' });
     const list = el('div');
+    let allowDelete = false;
+    canDelete().then((ok) => { allowDelete = ok; if (ok && token === viewToken) update(); });
 
     function update() {
       // Mantém o endereço em dia (dá para salvar ou voltar), sem recarregar a página.
@@ -1162,6 +1164,11 @@
             seen.input.value = '';
             update();
           }
+        }) : '',
+        state.seen === 'sim' && allowDelete && items.length ? el('button', {
+          type: 'button', class: 'cf-clear cf-clear-danger',
+          text: active.length === 1 ? 'Excluir todos os vistos' : `Excluir ${items.length === 1 ? 'este filme' : `estes ${items.length} filmes`}`,
+          onclick: () => confirmBulkDelete(items)
         }) : '');
       list.replaceChildren(items.length ? grid(items.map((i) => libraryPoster(i))) : el('p', { class: 'cf-empty', text: 'Nenhum filme com esses filtros.' }));
       document.title = (active.length ? active.join(' · ') + ' · ' : '') + 'Coleção · cusiflix';
@@ -1683,6 +1690,89 @@
         cancel.textContent = 'Fechar';
         confirm.textContent = 'Tentar de novo';
       }
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    cancel.focus();
+  }
+
+  // O que a exclusão precisa saber de cada filme da coleção (o Seerr diz se o Radarr cuida dele).
+  async function bulkModel(item) {
+    const tmdb = item.ProviderIds && item.ProviderIds.Tmdb;
+    if (!tmdb) return { title: item.Name, tmdbId: null, source: 'jellyfin' };
+    const m = await seerr(`/movie/${encodeURIComponent(tmdb)}?language=${LANG}`);
+    return { title: m.title, tmdbId: m.id, source: 'seerr', mediaInfo: m.mediaInfo || null };
+  }
+
+  function confirmBulkDelete(items) {
+    let pending = items.slice();
+    const films = (n) => `${num(n)} ${n === 1 ? 'filme' : 'filmes'}`;
+    const total = pending.reduce((sum, i) => sum + ((fileInfo(i) || {}).size || 0), 0);
+    const names = pending.slice(0, 8).map((i) => i.Name).join(', ') + (pending.length > 8 ? ` e mais ${pending.length - 8}` : '') + '.';
+    const status = el('p', { class: 'cf-dialog-status', 'aria-live': 'polite' });
+    const cancel = el('button', { type: 'button', class: 'cf-btn secondary', text: 'Cancelar' });
+    const confirm = el('button', { type: 'button', class: 'cf-btn cf-btn-danger', text: `Excluir ${films(pending.length)}` });
+    const dialog = el('dialog', { class: 'cf-dialog', 'aria-labelledby': 'cf-dialog-title', 'aria-describedby': 'cf-dialog-text' },
+      el('h2', { id: 'cf-dialog-title', text: `Excluir ${films(pending.length)} ${pending.length === 1 ? 'visto' : 'vistos'}?` }),
+      el('p', { id: 'cf-dialog-text', text: `${total ? sizeText(total) + ' de arquivos são apagados' : 'Os arquivos são apagados'} do notebook, e os filmes saem do cusiflix e do Jellyfin. Não dá para desfazer.` }),
+      el('p', { class: 'cf-dialog-names', text: names }),
+      status,
+      el('div', { class: 'cf-dialog-actions' }, cancel, confirm));
+    let busy = false;
+    let stop = false;
+    let done = 0;
+    cancel.addEventListener('click', () => {
+      if (!busy) return dialog.close();
+      stop = true;
+      cancel.disabled = true;
+      cancel.textContent = 'Parando…';
+    });
+    dialog.addEventListener('cancel', (event) => { if (busy) event.preventDefault(); });
+    dialog.addEventListener('click', (event) => { if (event.target === dialog && !busy) dialog.close(); });
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (done) {
+        flash = `${films(done)} ${done === 1 ? 'foi excluído' : 'foram excluídos'} do notebook e do cusiflix.`;
+        route();
+      }
+    });
+    confirm.addEventListener('click', async () => {
+      busy = true;
+      stop = false;
+      confirm.disabled = true;
+      cancel.disabled = false;
+      cancel.textContent = 'Parar';
+      status.className = 'cf-dialog-status';
+      const failed = [];
+      const queue = pending;
+      let index = 0;
+      for (; index < queue.length && !stop; index++) {
+        const item = queue[index];
+        status.textContent = `Excluindo ${index + 1} de ${queue.length}: ${item.Name}…`;
+        try {
+          await deleteFilm(await bulkModel(item), item);
+          forgetFilm(item);
+          done++;
+        } catch (error) {
+          if (!session) { busy = false; dialog.close(); return; } // sessão expirou: já foi para o login
+          failed.push({ item, error });
+          // Esses erros se repetiriam em todos: para logo.
+          if (['caddy', 'key', 'seerr', 0, 401, 403, 502, 503].includes(error.status)) { index++; break; }
+        }
+      }
+      busy = false;
+      pending = failed.map((f) => f.item).concat(queue.slice(index));
+      if (!pending.length) { dialog.close(); return; }
+      status.className = 'cf-dialog-status' + (failed.length ? ' error' : '');
+      const first = failed[0];
+      status.textContent = [
+        done ? `${films(done)} ${done === 1 ? 'excluído' : 'excluídos'}.` : '',
+        first ? `Não deu certo com ${films(failed.length)}${failed.length === 1 ? '' : `, como “${first.item.Name}”`}: ${first.error.message || 'erro desconhecido'}` : `Parei. Faltam ${films(pending.length)}.`
+      ].filter(Boolean).join(' ');
+      cancel.disabled = false;
+      cancel.textContent = 'Fechar';
+      confirm.disabled = false;
+      confirm.textContent = pending.length === 1 ? 'Tentar de novo' : `Tentar os ${num(pending.length)} que faltam`;
     });
     document.body.append(dialog);
     dialog.showModal();
