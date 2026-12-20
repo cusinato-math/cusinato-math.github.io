@@ -1101,7 +1101,7 @@
       genre: arg ? decodeURIComponent(arg) : '',
       country: query.get('pais') || '',
       decade: query.get('decada') || '',
-      unseen: query.has('naovistos'),
+      seen: query.has('vistos') ? 'sim' : query.has('naovistos') ? 'nao' : '',
       sort: SORTS[savedSort] ? savedSort : 'recentes'
     };
     if (!lib.countries.some((c) => c.code === state.country)) state.country = '';
@@ -1122,9 +1122,11 @@
       try { localStorage.setItem('cusiflix-sort', v); } catch (e) {}
       update();
     });
-    const unseen = el('input', { type: 'checkbox' });
-    unseen.checked = state.unseen;
-    unseen.addEventListener('change', () => { state.unseen = unseen.checked; update(); });
+    const played = (i) => !!(i.UserData && i.UserData.Played);
+    const seenCount = lib.items.filter(played).length;
+    const seen = selectField('Vistos',
+      [['', 'Todos'], ['nao', `Não vistos (${lib.items.length - seenCount})`], ['sim', `Vistos (${seenCount})`]],
+      state.seen, (v) => { state.seen = v; update(); });
     const summary = el('div', { class: 'cf-summary', 'aria-live': 'polite' });
     const list = el('div');
 
@@ -1133,7 +1135,7 @@
       const q = new URLSearchParams();
       if (state.country) q.set('pais', state.country);
       if (state.decade) q.set('decada', state.decade);
-      if (state.unseen) q.set('naovistos', '1');
+      if (state.seen) q.set(state.seen === 'sim' ? 'vistos' : 'naovistos', '1');
       const hash = '#/colecao' + (state.genre ? '/' + encodeURIComponent(state.genre) : '') + (String(q) ? '?' + q : '');
       if (location.hash !== hash) history.replaceState(null, '', hash);
 
@@ -1146,18 +1148,18 @@
         (!state.genre || (i.Genres || []).includes(state.genre)) &&
         (!state.country || (i.cfCountries || []).includes(state.country)) &&
         (!state.decade || String(decadeOf(i)) === state.decade) &&
-        (!state.unseen || !(i.UserData && i.UserData.Played))).sort(SORTS[state.sort].fn);
+        (!state.seen || played(i) === (state.seen === 'sim'))).sort(SORTS[state.sort].fn);
 
-      const active = [state.genre, countryName(state.country), state.decade ? decadeLabel(Number(state.decade)) : '', state.unseen ? 'Não vistos' : ''].filter(Boolean);
+      const active = [state.genre, countryName(state.country), state.decade ? decadeLabel(Number(state.decade)) : '', { sim: 'Vistos', nao: 'Não vistos' }[state.seen] || ''].filter(Boolean);
       summary.replaceChildren(
         el('span', { text: `${num(items.length)} ${items.length === 1 ? 'filme' : 'filmes'}` + (active.length ? ' · ' + active.join(' · ') : '') }),
         active.length ? el('button', {
           type: 'button', class: 'cf-clear', text: 'Limpar filtros',
           onclick: () => {
-            Object.assign(state, { genre: '', country: '', decade: '', unseen: false });
+            Object.assign(state, { genre: '', country: '', decade: '', seen: '' });
             country.input.value = '';
             decade.input.value = '';
-            unseen.checked = false;
+            seen.input.value = '';
             update();
           }
         }) : '');
@@ -1170,8 +1172,7 @@
       el('div', { class: 'cf-filters' },
         chips,
         el('div', { class: 'cf-toolbar-end' },
-          country.node, decade.node, sort.node,
-          el('label', { class: 'cf-check' }, unseen, 'Só não vistos'))),
+          country.node, decade.node, seen.node, sort.node)),
       summary,
       list);
     update();
