@@ -2086,7 +2086,8 @@
         const total = (f.UsedSpace || 0) + (f.FreeSpace || 0);
         if (!total) continue;
         const name = /^\/hd(\/|$)/.test(f.Path || '') ? 'HD externo' : 'Notebook';
-        const key = f.DeviceId || name;
+        // Cada pasta de biblioteca vem com um DeviceId diferente; o mesmo disco tem o mesmo tamanho total.
+        const key = name + ':' + Math.round(total / 1e9);
         if (!disks.has(key)) disks.set(key, { name, used: f.UsedSpace || 0, free: f.FreeSpace || 0, total });
       }
     }
