@@ -1643,6 +1643,7 @@
   }
 
   function forgetFilm(item) {
+    storageTime = 0;
     if (library) {
       const items = library.items.filter((i) => normalizeId(i.Id) !== normalizeId(item.Id));
       buildLibrary(items, library.fetched);
@@ -2068,8 +2069,41 @@
   });
 
   /* ---------- router ---------- */
+  /* ---------- espaço em disco (rodapé, só para administradores) ---------- */
+  const storageBox = document.querySelector('.cf-storage');
+  let storageTime = 0;
+
+  async function showStorage() {
+    if (!storageBox) return;
+    if (!session) { storageBox.hidden = true; storageTime = 0; return; }
+    if (Date.now() - storageTime < 5 * 60e3) return;
+    storageTime = Date.now();
+    let info;
+    try { info = await jf('/System/Info/Storage', { noLogout: true }); } catch (e) { storageBox.hidden = true; return; }
+    const disks = new Map();
+    for (const lib of (info && info.Libraries) || []) {
+      for (const f of lib.Folders || []) {
+        const total = (f.UsedSpace || 0) + (f.FreeSpace || 0);
+        if (!total) continue;
+        const name = /^\/hd(\/|$)/.test(f.Path || '') ? 'HD externo' : 'Notebook';
+        const key = f.DeviceId || name;
+        if (!disks.has(key)) disks.set(key, { name, used: f.UsedSpace || 0, free: f.FreeSpace || 0, total });
+      }
+    }
+    const list = [...disks.values()].sort((a, b) => (b.name === 'Notebook') - (a.name === 'Notebook'));
+    storageBox.replaceChildren(...list.map((d) => {
+      const pct = Math.round((d.used / d.total) * 100);
+      const fill = el('span');
+      fill.style.width = pct + '%';
+      return el('span', { class: 'cf-disk' + (pct >= 90 ? ' full' : ''), title: `${sizeText(d.free)} livres de ${sizeText(d.total)}` },
+        d.name, el('span', { class: 'cf-disk-bar', 'aria-hidden': 'true' }, fill), `${pct}%`);
+    }));
+    storageBox.hidden = !list.length;
+  }
+
   function route(opts) {
     clearTimeout(refreshTimer);
+    showStorage();
     closeTrailer();
     const token = ++viewToken;
     if (!player.hidden && playback === null) { player.hidden = true; document.body.classList.remove('cf-playing'); }

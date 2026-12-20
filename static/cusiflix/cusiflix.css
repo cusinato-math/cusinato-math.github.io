@@ -311,6 +311,20 @@ body.cf-playing { overflow: hidden; }
 .cf-clear { padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: .2em; }
 .cf-clear:hover { color: var(--accent-hover); text-decoration-color: currentColor; }
 .cf-clear.cf-clear-danger, .cf-clear.cf-clear-danger:hover { color: var(--cf-danger); }
+
+/* Rodapé: crédito do TMDB e, embaixo, quanto dos discos está ocupado */
+.cf-foot-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.cf-storage { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.cf-storage[hidden] { display: none; }
+.cf-disk { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.cf-disk-bar { width: 48px; height: 6px; overflow: hidden; border-radius: 3px; background: var(--rule); }
+.cf-disk-bar > span { display: block; height: 100%; background: var(--accent); }
+.cf-disk.full { color: var(--cf-danger); }
+.cf-disk.full .cf-disk-bar > span { background: var(--cf-danger); }
+@media (max-width: 700px) {
+  .cf-foot-mid { align-items: flex-start; text-align: left; }
+  .cf-storage { justify-content: flex-start; }
+}
 .cf-dialog .cf-dialog-names { color: var(--muted); font: 400 15.5px/1.5 var(--sans); }
 
 /* Search */
