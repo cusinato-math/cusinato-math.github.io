@@ -63,10 +63,10 @@
 	handle /seerr/* {
 		import cors
 
-		# Só o que a interface usa: buscar, navegar e pedir filmes.
+		# Só o que a interface usa: buscar, navegar, ver filmografias e pedir filmes.
 		@leitura {
 			method GET
-			path /seerr/api/v1/search /seerr/api/v1/discover/* /seerr/api/v1/movie/*
+			path /seerr/api/v1/search /seerr/api/v1/discover/* /seerr/api/v1/movie/* /seerr/api/v1/person/*
 		}
 		handle @leitura {
 			import seerr

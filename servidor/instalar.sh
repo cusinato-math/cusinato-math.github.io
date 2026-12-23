@@ -85,7 +85,7 @@ done
 curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:8090/System/Info/Public || fail "O Caddy não subiu. Veja: sudo journalctl -u caddy -n 30"
 code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:8090/seerr/api/v1/search?query=teste")
 [ "$code" = 401 ] || fail "A rota do Seerr deveria pedir login (veio $code)."
-for rota in radarr/api/v3/queue/details seerr/api/v1/request; do
+for rota in radarr/api/v3/queue/details seerr/api/v1/request seerr/api/v1/person/1; do
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:8090/$rota")
   [ "$code" = 401 ] || fail "A rota /$rota deveria pedir login (veio $code). Espere 5 minutos e rode de novo."
 done

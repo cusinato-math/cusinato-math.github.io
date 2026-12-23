@@ -282,7 +282,6 @@
   }
   const capital = (text) => (text ? text.charAt(0).toLocaleUpperCase(LANG) + text.slice(1) : '');
   const unique = (list) => [...new Set(list.filter(Boolean))];
-  const sentenceList = (list) => (list.length > 1 ? list.slice(0, -1).join(', ') + ' e ' + list[list.length - 1] : list[0] || '');
 
   /* ---------- session ---------- */
   function readSession() {
@@ -762,7 +761,7 @@
       href: '#/filme/' + result.id,
       src: result.posterPath ? TMDB + 'w342' + result.posterPath : null,
       title: result.title,
-      meta: [year(result.releaseDate)],
+      meta: [year(result.releaseDate), o.note],
       flag: statusOf(result.mediaInfo, item),
       rank: o.rank
     });
@@ -785,10 +784,37 @@
   function personCard(p) {
     const initials = (p.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('');
     return el('li', { class: 'cf-card cf-person' },
-      el('span', { class: 'cf-person-photo' }, p.img ? picture(p.img, '') : el('span', { class: 'cf-person-initials', text: initials })),
-      el('span', { class: 'cf-card-text' },
-        el('span', { class: 'cf-person-name', text: p.name }),
-        p.role ? el('span', { class: 'cf-card-meta', text: p.role }) : null));
+      el(p.id ? 'a' : 'div', p.id ? { class: 'cf-card-link', href: personHref(p, 'Elenco') } : null,
+        el('span', { class: 'cf-person-photo' }, p.img ? picture(p.img, '') : el('span', { class: 'cf-person-initials', text: initials })),
+        el('span', { class: 'cf-card-text' },
+          el('span', { class: 'cf-person-name', text: p.name }),
+          p.role ? el('span', { class: 'cf-card-meta', text: p.role }) : null)));
+  }
+
+  /* ---------- pessoas ----------
+     Uma pessoa é { id, name }; sem id (ficha vinda só do Jellyfin), o nome fica sem link. */
+  const JOBS = {
+    direction: ['Director'],
+    writing: ['Screenplay', 'Writer'],
+    source: ['Novel', 'Author', 'Book', 'Story', 'Characters', 'Comic Book', 'Original Story'],
+    photography: ['Director of Photography'],
+    music: ['Original Music Composer', 'Music']
+  };
+
+  function crewOf(m, jobs) {
+    const people = new Map();
+    for (const c of (m.credits && m.credits.crew) || []) if (jobs.includes(c.job)) people.set(c.id, { id: c.id, name: c.name });
+    return [...people.values()];
+  }
+
+  // Abre a filmografia já na função em que o nome foi clicado.
+  const personHref = (p, role) => `#/pessoa/${p.id}?funcao=${encodeURIComponent(role)}`;
+
+  function personLinks(people, role, last) {
+    return people.flatMap((p, i) => [
+      i ? (last && i === people.length - 1 ? last : ', ') : '',
+      p.id ? el('a', { class: 'cf-person-link', href: personHref(p, role), text: p.name }) : p.name
+    ]);
   }
 
   function skeletons(kind, count) {
@@ -891,8 +917,8 @@
     if (tmdb) {
       seerrCached(`/movie/${tmdb}?language=${LANG}`, 600000).then((m) => {
         if (token !== viewToken) return;
-        const directors = unique(((m.credits && m.credits.crew) || []).filter((c) => c.job === 'Director').map((c) => c.name));
-        if (directors.length) byline.append('Direção de ', el('span', { class: 'cf-byline-name', text: sentenceList(directors) }));
+        const directors = crewOf(m, JOBS.direction);
+        if (directors.length) byline.append('Direção de ', el('span', { class: 'cf-byline-name' }, personLinks(directors, 'Direção', ' e ')));
       }).catch(() => null);
     }
     return node;
@@ -1326,8 +1352,6 @@
   }
 
   function modelFromSeerr(m, item) {
-    const crew = (m.credits && m.credits.crew) || [];
-    const byJob = (jobs) => unique(crew.filter((c) => jobs.includes(c.job)).map((c) => c.name));
     return {
       title: m.title,
       original: m.originalTitle && m.originalTitle !== m.title ? m.originalTitle : '',
@@ -1340,16 +1364,16 @@
       backdrop: m.backdropPath ? TMDB + (window.innerWidth * DPR > 1400 ? 'original' : 'w1280') + m.backdropPath : jfImage(item, 'Backdrop', { w: window.innerWidth }),
       backdropSmall: m.backdropPath ? TMDB + 'w300' + m.backdropPath : null,
       rating: m.voteAverage,
-      directors: byJob(['Director']),
-      writers: byJob(['Screenplay', 'Writer']),
-      source: byJob(['Novel', 'Author', 'Book', 'Story', 'Characters', 'Comic Book', 'Original Story']),
-      photography: byJob(['Director of Photography']),
-      music: byJob(['Original Music Composer', 'Music']),
+      directors: crewOf(m, JOBS.direction),
+      writers: crewOf(m, JOBS.writing),
+      basedOn: crewOf(m, JOBS.source),
+      photography: crewOf(m, JOBS.photography),
+      music: crewOf(m, JOBS.music),
       countries: unique((m.productionCountries || []).map((c) => intlName(c.iso_3166_1, 'region') || c.name)),
       language: capital(intlName(m.originalLanguage, 'language')),
       release: m.releaseDate,
       collection: m.collection && m.collection.name,
-      cast: ((m.credits && m.credits.cast) || []).slice(0, 16).map((c) => ({ name: c.name, role: c.character, img: c.profilePath ? TMDB + 'w185' + c.profilePath : null })),
+      cast: ((m.credits && m.credits.cast) || []).slice(0, 16).map((c) => ({ id: c.id, name: c.name, role: c.character, img: c.profilePath ? TMDB + 'w185' + c.profilePath : null })),
       trailer: pickTrailer(m.relatedVideos),
       source: 'seerr',
       tmdbId: m.id,
@@ -1371,9 +1395,9 @@
       poster: jfImage(item, 'Primary', { w: 320 }),
       backdrop: jfImage(item, 'Backdrop', { w: window.innerWidth }),
       rating: item.CommunityRating,
-      directors: people.filter((p) => p.Type === 'Director').map((p) => p.Name),
-      writers: people.filter((p) => p.Type === 'Writer').map((p) => p.Name),
-      source: [], photography: [], music: [],
+      directors: people.filter((p) => p.Type === 'Director').map((p) => ({ name: p.Name })),
+      writers: people.filter((p) => p.Type === 'Writer').map((p) => ({ name: p.Name })),
+      basedOn: [], photography: [], music: [],
       countries: unique((item.ProductionLocations || []).map((n) => countryName(countryCode(n)))),
       language: '',
       release: item.PremiereDate,
@@ -1436,6 +1460,10 @@
     return [el('dt', { text: label }), el('dd', { text: Array.isArray(value) ? value.join(', ') : value })];
   }
 
+  function creditPeople(label, people) {
+    return people.length ? [el('dt', { text: label }), el('dd', null, personLinks(people, label))] : [];
+  }
+
   function renderFilm(token, m, extra) {
     clearTimeout(refreshTimer);
     setLight(lightOf(m.item) || (m.backdropSmall ? { key: m.backdropSmall, url: m.backdropSmall } : null));
@@ -1479,12 +1507,12 @@
     const rating = m.rating ? num(m.rating, 1) + ' / 10' : '';
 
     const credits = el('dl', { class: 'cf-credits' },
-      credit('Direção', m.directors),
-      credit('Roteiro', m.writers.slice(0, 4)),
-      credit('Obra original', m.source.slice(0, 2)),
-      credit('Fotografia', m.photography.slice(0, 2)),
-      credit('Música', m.music.slice(0, 2)),
-      credit('Elenco', m.cast.slice(0, 6).map((c) => c.name)),
+      creditPeople('Direção', m.directors),
+      creditPeople('Roteiro', m.writers.slice(0, 4)),
+      creditPeople('Obra original', m.basedOn.slice(0, 2)),
+      creditPeople('Fotografia', m.photography.slice(0, 2)),
+      creditPeople('Música', m.music.slice(0, 2)),
+      creditPeople('Elenco', m.cast.slice(0, 6)),
       credit(m.countries.length > 1 ? 'Países' : 'País', m.countries),
       credit('Idioma original', m.language),
       credit('Lançamento', dateText(m.release)),
@@ -1502,7 +1530,7 @@
           el('p', { class: 'cf-eyebrow', text: eyebrow }),
           el('h1', { class: 'cf-film-title', text: m.title }),
           m.original ? el('p', { class: 'cf-original', text: m.original }) : null,
-          m.directors.length ? el('p', { class: 'cf-byline' }, 'Direção de ', el('span', { class: 'cf-byline-name', text: sentenceList(m.directors) })) : null,
+          m.directors.length ? el('p', { class: 'cf-byline' }, 'Direção de ', el('span', { class: 'cf-byline-name' }, personLinks(m.directors, 'Direção', ' e '))) : null,
           facts ? el('p', { class: 'cf-facts', text: facts }) : null,
           actions,
           status,
@@ -1534,6 +1562,112 @@
     main.replaceChildren(el('article', { class: 'cf-film' }, nodes.filter(Boolean)));
   }
 
+  /* ---------- página da pessoa ---------- */
+  const KNOWN_FOR = {
+    Directing: 'Direção', Writing: 'Roteiro', Acting: 'Elenco', Camera: 'Fotografia',
+    Sound: 'Música', Editing: 'Montagem', Production: 'Produção'
+  };
+  const ROLES = ['Direção', 'Roteiro', 'Obra original', 'Fotografia', 'Música', 'Montagem', 'Produção', 'Elenco', 'Aparições', 'Outras funções'];
+
+  function roleOf(c) {
+    // "Self" é quem aparece como si mesmo: documentários, entrevistas, arquivo.
+    if (!c.job) return /^(self|himself|herself|themsel|el[ae] mesm)/i.test(c.character || '') ? 'Aparições' : 'Elenco';
+    if (JOBS.direction.includes(c.job)) return 'Direção';
+    if (JOBS.source.includes(c.job)) return 'Obra original';
+    if (c.department === 'Writing') return 'Roteiro';
+    if (JOBS.photography.includes(c.job)) return 'Fotografia';
+    if (JOBS.music.includes(c.job)) return 'Música';
+    if (c.job === 'Editor') return 'Montagem';
+    if (/producer/i.test(c.job)) return 'Produção';
+    return 'Outras funções';
+  }
+
+  // Cada filme uma vez só, com as funções da pessoa nele. Do mais novo para o mais antigo.
+  function filmography(credits) {
+    const films = new Map();
+    for (const c of onlyMovies((credits.crew || []).concat(credits.cast || []))) {
+      if (!films.has(c.id)) films.set(c.id, { film: c, roles: new Set(), character: '' });
+      const entry = films.get(c.id);
+      entry.roles.add(roleOf(c));
+      if (!c.job && c.character) entry.character = c.character;
+    }
+    return [...films.values()].sort((a, b) => String(b.film.releaseDate || '').localeCompare(String(a.film.releaseDate || '')));
+  }
+
+  async function showPerson(token, id, query) {
+    renderChrome('pessoa');
+    setPage('Pessoa', loading());
+    const path = `/person/${encodeURIComponent(id)}`;
+    let person;
+    let credits;
+    try {
+      [person, credits] = await Promise.all([
+        seerrCached(`${path}?language=${LANG}`, 864e5, { memoryOnly: true }),
+        seerrCached(`${path}/combined_credits?language=${LANG}`, 300000, { memoryOnly: true }),
+        loadLibrary().catch(() => null)
+      ]);
+    } catch (error) {
+      if (token !== viewToken) return;
+      setPage('Pessoa', el('a', { class: 'cf-back', href: '#/', text: '← Início' }), error.status === 403
+        ? notice('Para ver a filmografia, rode no notebook a versão nova do instalar.sh.', 'error')
+        : seerrProblem(error));
+      return;
+    }
+    if (token !== viewToken) return;
+
+    const all = filmography(credits);
+    const roles = ROLES.filter((r) => all.some((e) => e.roles.has(r)));
+    const count = (r) => all.filter((e) => e.roles.has(r)).length;
+    const wanted = [query.get('funcao'), KNOWN_FOR[person.knownForDepartment]].find((r) => roles.includes(r) || (r === 'tudo' && all.length));
+    let role = wanted || roles.slice().sort((a, b) => count(b) - count(a))[0] || 'tudo';
+
+    const films = el('div');
+    const chips = el('div', { class: 'cf-chips', role: 'group', 'aria-label': 'Função' });
+    const draw = () => {
+      const shown = all.filter((e) => role === 'tudo' || e.roles.has(role));
+      for (const chip of chips.children) chip.setAttribute('aria-pressed', String(chip.dataset.role === role));
+      films.replaceChildren(shown.length
+        ? grid(shown.map((e) => catalogPoster(e.film, {
+          note: role === 'tudo' ? ROLES.filter((r) => e.roles.has(r)).join(', ') : role === 'Elenco' ? e.character : ''
+        })))
+        : el('p', { class: 'cf-empty', text: 'Nenhum filme no catálogo.' }));
+    };
+    if (roles.length > 1) {
+      chips.append(...['tudo', ...roles].map((r) => el('button', {
+        type: 'button', class: 'cf-chip', 'data-role': r,
+        text: r === 'tudo' ? `Tudo · ${all.length}` : `${r} · ${count(r)}`,
+        onclick: () => {
+          role = r;
+          history.replaceState(null, '', personHref({ id }, r)); // voltar de um filme cai na mesma função
+          draw();
+        }
+      })));
+    }
+
+    const mine = all.filter((e) => (statusOf(e.film.mediaInfo, libraryItemFor(e.film.id)) || {}).kind === 'ok').length;
+    const life = [
+      person.birthday || person.placeOfBirth ? 'Nascimento: ' + [dateText(person.birthday), person.placeOfBirth].filter(Boolean).join(', ') : '',
+      person.deathday ? 'Morte: ' + dateText(person.deathday) : ''
+    ].filter(Boolean);
+    const bio = person.biography ? el('p', { class: 'cf-bio', text: person.biography }) : null;
+    const more = bio ? el('button', {
+      type: 'button', class: 'cf-bio-more', text: 'Ler mais', hidden: true,
+      onclick: () => { bio.classList.add('open'); more.remove(); }
+    }) : null;
+    setPage(person.name,
+      el('header', { class: 'cf-person-head' },
+        person.profilePath ? el('div', { class: 'cf-person-photo' }, el('img', { src: TMDB + 'w342' + person.profilePath, alt: 'Foto de ' + person.name })) : null,
+        el('div', null,
+          el('h1', { text: person.name }),
+          el('p', { class: 'cf-facts', text: `${num(all.length)} ${all.length === 1 ? 'filme' : 'filmes'}${mine ? ` · ${num(mine)} na coleção` : ''}` }),
+          life.map((text) => el('p', { class: 'cf-facts', text })),
+          bio, more)),
+      chips.children.length ? el('div', { class: 'cf-toolbar' }, chips) : null,
+      films);
+    draw();
+    if (bio) more.hidden = bio.scrollHeight <= bio.clientHeight + 2;
+  }
+
   // Pedido que ainda não virou arquivo: dá para acompanhar e cancelar.
   const isWaiting = (info) => !!info && (info.status === STATUS.PROCESSING || info.status === STATUS.PENDING);
 
@@ -1548,7 +1682,7 @@
         status.append(
           el('span', { class: 'cf-badge wait', text: `Baixando · ${Math.round(done * 100)}% de ${sizeText(dl.size)}` }),
           el('div', { class: 'cf-bar' }, el('span', { style: `width:${(done * 100).toFixed(1)}%` })),
-          eta && !isNaN(eta) ? el('p', { class: 'cf-hint', text: 'Previsão: ' + eta.toLocaleString(LANG, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }) : null);
+          eta && !isNaN(eta) ? el('p', { class: 'cf-hint', text: 'Previsão: ' + eta.toLocaleString(LANG, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }) : '');
       } else {
         status.append(el('span', { class: 'cf-badge wait', text: code === STATUS.PENDING ? 'Pedido, esperando aprovação' : 'Pedido · procurando o arquivo' }),
           el('p', { class: 'cf-hint', text: 'Quando terminar de baixar, os botões de assistir e baixar aparecem aqui.' }));
@@ -2419,6 +2553,7 @@
     else if (page === 'baixando') showDownloads(token);
     else if (page === 'busca') showSearch(token, arg ? decodeURIComponent(arg) : '');
     else if (page === 'filme' && arg) showMovie(token, arg);
+    else if (page === 'pessoa' && arg) showPerson(token, arg, query);
     else if (page === 'item' && arg) showItem(token, arg);
     else showHome(token);
     if (opts && opts.keepScroll) requestAnimationFrame(() => window.scrollTo(0, y));

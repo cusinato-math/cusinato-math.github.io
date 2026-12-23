@@ -300,6 +300,20 @@ a.cf-down:hover .cf-down-title, a.cf-down:focus-visible .cf-down-title { color: 
 .cf-person .cf-card-text { margin-top: 8px; }
 .cf-person-name { display: block; color: var(--heading); font: 600 15px/1.3 var(--serif); }
 .cf-person .cf-card-meta { font-size: 13.5px; }
+.cf-person .cf-person-photo { transition: transform .22s ease, box-shadow .22s ease; }
+.cf-card-link:hover .cf-person-photo, .cf-card-link:focus-visible .cf-person-photo { transform: translateY(-4px); box-shadow: var(--cf-shadow); }
+.cf-card-link:focus-visible .cf-person-photo { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cf-card-link:hover .cf-person-name { color: var(--accent); }
+.cf-person-link { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.cf-person-link:hover { color: var(--accent); text-decoration-color: currentColor; }
+
+/* ---------- página da pessoa ---------- */
+.cf-person-head { display: flex; align-items: flex-start; gap: 34px; padding: 44px 0 26px; border-bottom: 1px solid var(--rule); }
+.cf-person-head > .cf-person-photo { flex: 0 0 168px; width: 168px; box-shadow: var(--cf-shadow); }
+.cf-person-head h1 { margin-bottom: 8px; color: var(--heading); font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -.015em; }
+.cf-bio { max-width: 42em; margin-top: 16px; font: 400 17.5px/1.6 var(--serif); white-space: pre-line; }
+.cf-bio:not(.open) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.cf-bio-more { margin-top: 6px; padding: 4px 0; border: 0; background: none; color: var(--accent); font: 400 16px/1.4 var(--sans); cursor: pointer; }
 
 /* Loading placeholders */
 .cf-skel .cf-poster, .cf-skel .cf-still, .cf-skel .cf-person-photo, .cf-skel-art { animation: cf-pulse 1.4s ease-in-out infinite; }
@@ -429,6 +443,9 @@ a.cf-down:hover .cf-down-title, a.cf-down:focus-visible .cf-down-title { color: 
   .cf-track-wide > li { width: 240px; }
   .cf-head { padding-top: 28px; }
   .cf-head h1 { font-size: 32px; }
+  .cf-person-head { display: block; padding: 28px 0 22px; }
+  .cf-person-head > .cf-person-photo { width: 118px; margin-bottom: 16px; }
+  .cf-person-head h1 { font-size: 32px; }
   .cf-track { padding-right: 20px; }
   .cf-track-person > li { width: 96px; }
   .cf-rank-num { margin-right: -12px; -webkit-text-stroke-width: 1.5px; }
