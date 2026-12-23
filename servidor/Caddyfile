@@ -1,10 +1,33 @@
 # cusiflix: porta de entrada do notebook.
 # O Tailscale Funnel manda tudo para cá (127.0.0.1:8090).
 #   /seerr/...  -> Seerr, só para quem tem login válido no Jellyfin
-#                  (excluir filme: só administrador do Jellyfin)
+#                  (excluir filme e cancelar pedido: só administrador do Jellyfin)
+#   /radarr/... -> só a fila de downloads do Radarr, para cancelar um pedido
+#                  (só administrador do Jellyfin)
 #   o resto     -> Jellyfin, como antes
 {
 	auto_https off
+}
+
+(cors) {
+	header Access-Control-Allow-Origin "https://cusinato.mat.br"
+	header Access-Control-Allow-Headers "Authorization, Content-Type"
+	header Access-Control-Allow-Methods "GET, POST, DELETE, OPTIONS"
+	header Access-Control-Max-Age "600"
+	header Vary Origin
+
+	@preflight method OPTIONS
+	handle @preflight {
+		respond 204
+	}
+}
+
+# Só passa administrador do Jellyfin (/System/Logs só responde a eles).
+(admin) {
+	forward_auth 127.0.0.1:8096 {
+		uri /System/Logs
+		header_up -Origin
+	}
 }
 
 (seerr) {
@@ -23,20 +46,22 @@
 	}
 }
 
+(radarr) {
+	import admin
+	uri strip_prefix /radarr
+	reverse_proxy 127.0.0.1:{env.RADARR_PORT} {
+		header_up -Authorization
+		header_up -Cookie
+		header_up -Origin
+		header_up X-Api-Key {env.RADARR_API_KEY}
+	}
+}
+
 :8090 {
 	bind 127.0.0.1
 
 	handle /seerr/* {
-		header Access-Control-Allow-Origin "https://cusinato.mat.br"
-		header Access-Control-Allow-Headers "Authorization, Content-Type"
-		header Access-Control-Allow-Methods "GET, POST, DELETE, OPTIONS"
-		header Access-Control-Max-Age "600"
-		header Vary Origin
-
-		@preflight method OPTIONS
-		handle @preflight {
-			respond 204
-		}
+		import cors
 
 		# Só o que a interface usa: buscar, navegar e pedir filmes.
 		@leitura {
@@ -56,17 +81,37 @@
 		}
 
 		# Excluir filme: tira do Radarr (com os arquivos) e do Seerr.
-		# Antes, confere que o login é de um administrador do Jellyfin (/System/Logs só responde a eles).
 		@excluir {
 			method DELETE
 			path_regexp ^/seerr/api/v1/media/[0-9]+(/file)?$
 		}
 		handle @excluir {
-			forward_auth 127.0.0.1:8096 {
-				uri /System/Logs
-				header_up -Origin
-			}
+			import admin
 			import seerr
+		}
+
+		handle {
+			respond 403
+		}
+	}
+
+	handle /radarr/* {
+		import cors
+
+		# Cancelar pedido: ver a fila e tirar um download dela. Mais nada do Radarr fica aberto.
+		@fila {
+			method GET
+			path /radarr/api/v3/queue/details
+		}
+		@tirar {
+			method DELETE
+			path_regexp ^/radarr/api/v3/queue/[0-9]+$
+		}
+		handle @fila {
+			import radarr
+		}
+		handle @tirar {
+			import radarr
 		}
 
 		handle {

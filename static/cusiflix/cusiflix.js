@@ -6,6 +6,7 @@
 
   const SERVER = 'https://pedro1.tailfeff7d.ts.net';
   const SEERR = SERVER + '/seerr/api/v1';
+  const RADARR = SERVER + '/radarr/api/v3';
   const TMDB = 'https://image.tmdb.org/t/p/';
   const HLS_JS = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
   const LANG = 'pt-BR';
@@ -1458,13 +1459,15 @@
     if (m.trailer) {
       actions.append(el('button', { class: 'cf-btn secondary', type: 'button', text: 'Trailer', onclick: () => openTrailer(m.trailer.key, m.title) }));
     }
-    if (item) {
+    if (item || isWaiting(m.mediaInfo)) {
       canDelete().then((yes) => {
-        if (yes && token === viewToken) {
-          actions.append(el('button', { class: 'cf-delete', type: 'button', text: 'Excluir filme', onclick: () => confirmDelete(m, item) }));
-        }
+        if (!yes || token !== viewToken) return;
+        actions.append(item
+          ? el('button', { class: 'cf-delete', type: 'button', text: 'Excluir filme', onclick: () => confirmDelete(m, item) })
+          : el('button', { class: 'cf-btn secondary', type: 'button', text: 'Cancelar pedido', onclick: () => confirmCancel(m) }));
       });
     }
+    if (flash && !extra) { extra = notice(flash, 'ok'); flash = null; }
 
     const eyebrow = item
       ? [spine(item), 'Na coleção', (item.UserData && item.UserData.Played) ? 'Visto' : ''].filter(Boolean).join(' · ')
@@ -1527,10 +1530,13 @@
     main.replaceChildren(el('article', { class: 'cf-film' }, nodes.filter(Boolean)));
   }
 
+  // Pedido que ainda não virou arquivo: dá para acompanhar e cancelar.
+  const isWaiting = (info) => !!info && (info.status === STATUS.PROCESSING || info.status === STATUS.PENDING);
+
   function fillRequestState(token, m, actions, status) {
     const info = m.mediaInfo;
     const code = info && info.status;
-    if (code === STATUS.PROCESSING || code === STATUS.PENDING) {
+    if (isWaiting(info)) {
       const dl = (info.downloadStatus || [])[0];
       if (dl && dl.size) {
         const done = Math.max(0, Math.min(1, (dl.size - dl.sizeLeft) / dl.size));
@@ -1649,20 +1655,23 @@
       buildLibrary(items, library.fetched);
       try { localStorage.setItem(libraryKey(), JSON.stringify({ time: library.fetched, items })); } catch (e) { /* */ }
     }
-    // Listas do catálogo marcam o que está na coleção: busca de novo.
+    forgetCatalog();
+  }
+
+  // As listas do catálogo marcam o que está na coleção ou baixando: busca de novo.
+  function forgetCatalog() {
     cache.clear();
     try { Object.keys(localStorage).filter((k) => k.startsWith(STORE)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* */ }
   }
 
-  function confirmDelete(m, item) {
-    const file = fileInfo(item);
-    const what = file && file.size ? `O arquivo (${sizeText(file.size)}) é apagado do notebook` : 'O arquivo é apagado do notebook';
+  // Pergunta antes de agir. Enquanto run() trabalha, a caixa não fecha; se falhar, mostra o erro e deixa tentar de novo.
+  function askDialog({ title, text, back, action, working, failed, run, done }) {
     const status = el('p', { class: 'cf-dialog-status', 'aria-live': 'polite' });
-    const cancel = el('button', { type: 'button', class: 'cf-btn secondary', text: 'Cancelar' });
-    const confirm = el('button', { type: 'button', class: 'cf-btn cf-btn-danger', text: 'Excluir filme' });
+    const cancel = el('button', { type: 'button', class: 'cf-btn secondary', text: back });
+    const confirm = el('button', { type: 'button', class: 'cf-btn cf-btn-danger', text: action });
     const dialog = el('dialog', { class: 'cf-dialog', 'aria-labelledby': 'cf-dialog-title', 'aria-describedby': 'cf-dialog-text' },
-      el('h2', { id: 'cf-dialog-title', text: `Excluir “${m.title}”?` }),
-      el('p', { id: 'cf-dialog-text', text: `${what} e o filme sai do cusiflix e do Jellyfin. Não dá para desfazer.` }),
+      el('h2', { id: 'cf-dialog-title', text: title }),
+      el('p', { id: 'cf-dialog-text', text }),
       status,
       el('div', { class: 'cf-dialog-actions' }, cancel, confirm));
     let busy = false;
@@ -1674,19 +1683,17 @@
       busy = true;
       cancel.disabled = confirm.disabled = true;
       status.className = 'cf-dialog-status';
-      status.textContent = 'Excluindo…';
+      status.textContent = working;
       try {
-        await deleteFilm(m, item);
+        await run((message) => { status.textContent = message; });
         busy = false;
         dialog.close();
-        forgetFilm(item);
-        flash = `“${m.title}” foi excluído do notebook e do cusiflix.`;
-        if (location.hash === '#/colecao') route(); else location.hash = '#/colecao';
+        done();
       } catch (error) {
         busy = false;
         if (!session) { dialog.close(); return; } // sessão expirou: já foi para o login
         status.className = 'cf-dialog-status error';
-        status.textContent = error.message || 'Não consegui excluir o filme.';
+        status.textContent = error.message || failed;
         cancel.disabled = confirm.disabled = false;
         cancel.textContent = 'Fechar';
         confirm.textContent = 'Tentar de novo';
@@ -1695,6 +1702,103 @@
     document.body.append(dialog);
     dialog.showModal();
     cancel.focus();
+  }
+
+  function confirmDelete(m, item) {
+    const file = fileInfo(item);
+    const what = file && file.size ? `O arquivo (${sizeText(file.size)}) é apagado do notebook` : 'O arquivo é apagado do notebook';
+    askDialog({
+      title: `Excluir “${m.title}”?`,
+      text: `${what} e o filme sai do cusiflix e do Jellyfin. Não dá para desfazer.`,
+      back: 'Cancelar',
+      action: 'Excluir filme',
+      working: 'Excluindo…',
+      failed: 'Não consegui excluir o filme.',
+      run: () => deleteFilm(m, item),
+      done: () => {
+        forgetFilm(item);
+        flash = `“${m.title}” foi excluído do notebook e do cusiflix.`;
+        if (location.hash === '#/colecao') route(); else location.hash = '#/colecao';
+      }
+    });
+  }
+
+  /* ---------- cancelar pedido ----------
+     1. o Radarr tira o torrent do qBittorrent e apaga o que já baixou
+        (se só o filme saísse do Radarr, o torrent continuaria baixando);
+     2. o Seerr tira o filme do Radarr, que para de procurar;
+     3. o Seerr esquece o pedido, e o filme volta a poder ser pedido. */
+
+  // Logo depois do pedido, o Radarr ainda está procurando: o torrent pode entrar a qualquer momento.
+  const GRAB_TIME = 75e3;
+
+  async function radarr(path, options) {
+    try {
+      return await request(RADARR, path, Object.assign({}, options, { noLogout: true }));
+    } catch (error) {
+      if (error.status === 401) {
+        await jf('/Users/Me'); // se a sessão expirou, isso leva ao login
+        throw new ApiError(401, 'O Radarr recusou a chave guardada no notebook. Rode de novo o instalar.sh no notebook e tente outra vez.');
+      }
+      if (error.status === 502 || error.status === 503) {
+        throw new ApiError(error.status, 'O Radarr não respondeu. Confira se ele está ligado no notebook e tente de novo.');
+      }
+      throw error;
+    }
+  }
+
+  async function radarrDownloads(tmdbId) {
+    let queue = null;
+    try {
+      queue = await radarr('/queue/details?includeMovie=true');
+    } catch (error) {
+      if (![0, 403, 404].includes(error.status)) throw error;
+    }
+    if (!Array.isArray(queue)) {
+      throw new ApiError('caddy', 'O notebook ainda não aceita cancelar pedidos. Rode nele a versão nova do instalar.sh e tente de novo.');
+    }
+    return queue.filter((q) => q.movie && q.movie.tmdbId === Number(tmdbId));
+  }
+
+  async function cancelRequest(m, say) {
+    const info = (await seerr(`/movie/${encodeURIComponent(m.tmdbId)}?language=${LANG}`)).mediaInfo;
+    if (info && (info.status === STATUS.AVAILABLE || info.status === STATUS.PARTIAL)) {
+      throw new ApiError('pronto', 'O filme acabou de baixar, então não há mais o que cancelar. Se não quiser ficar com ele, use “Excluir filme”.');
+    }
+    if (!isWaiting(info)) return; // já foi cancelado em outro lugar
+    if (info.status === STATUS.PROCESSING) {
+      let downloads = await radarrDownloads(m.tmdbId);
+      const asked = Math.max(0, ...(info.requests || []).map((r) => Date.parse(r.updatedAt || r.createdAt) || 0));
+      const until = Math.min(asked, Date.now()) + GRAB_TIME;
+      while (!downloads.length && Date.now() < until) {
+        say('O Radarr ainda está procurando este filme. Esperando para cancelar sem deixar nada baixando (até 1 minuto)…');
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+        downloads = await radarrDownloads(m.tmdbId);
+      }
+      say('Cancelando…');
+      for (const d of downloads) {
+        await radarr(`/queue/${d.id}?removeFromClient=true&blocklist=false&skipRedownload=true`, { method: 'DELETE' }).catch(gone);
+      }
+      await seerrDelete(`/media/${info.id}/file`).catch(gone);
+    }
+    await seerrDelete(`/media/${info.id}`).catch(gone);
+  }
+
+  function confirmCancel(m) {
+    askDialog({
+      title: `Cancelar o pedido de “${m.title}”?`,
+      text: 'O download para, e o que já baixou é apagado. Dá para pedir de novo depois.',
+      back: 'Voltar',
+      action: 'Cancelar pedido',
+      working: 'Cancelando…',
+      failed: 'Não consegui cancelar o pedido.',
+      run: (say) => cancelRequest(m, say),
+      done: () => {
+        forgetCatalog();
+        flash = 'Pedido cancelado.';
+        route();
+      }
+    });
   }
 
   // O que a exclusão precisa saber de cada filme da coleção (o Seerr diz se o Radarr cuida dele).

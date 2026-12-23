@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cusiflix: liga a ponte entre a internet (Tailscale Funnel), o Jellyfin e o Seerr.
+# cusiflix: liga a ponte entre a internet (Tailscale Funnel), o Jellyfin, o Seerr e a fila do Radarr.
 #
 #   curl -fsSL https://raw.githubusercontent.com/cusinato-math/cusinato-math.github.io/main/servidor/instalar.sh -o instalar.sh
 #   sudo bash instalar.sh
@@ -17,12 +17,19 @@ step() { echo; echo "== $*"; }
 [ "$(id -u)" -eq 0 ] || fail "Rode com sudo: sudo bash instalar.sh"
 command -v tailscale >/dev/null || fail "O Tailscale não está instalado."
 
-step "1/5 Conferindo o Jellyfin e o Seerr"
+step "1/6 Conferindo o Jellyfin, o Seerr e o Radarr"
 curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:8096/System/Info/Public || fail "O Jellyfin não respondeu na porta 8096."
 curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:5055/api/v1/status || fail "O Seerr não respondeu na porta 5055."
+RADARR_PORT=$(docker port radarr 7878/tcp 2>/dev/null | head -n1 | sed 's/.*://') || true
+RADARR_PORT=${RADARR_PORT:-7878}
+RADARR_CONF=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/config"}}{{.Source}}{{end}}{{end}}' radarr 2>/dev/null)/config.xml || fail "Não achei o container radarr."
+RADARR_KEY=$(sed -n 's:.*<ApiKey>\(.*\)</ApiKey>.*:\1:p' "$RADARR_CONF" 2>/dev/null | head -n1) || true
+[ -n "$RADARR_KEY" ] || fail "Não achei a chave do Radarr em $RADARR_CONF."
+code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H "X-Api-Key: $RADARR_KEY" "http://127.0.0.1:$RADARR_PORT/api/v3/queue/details") || true
+[ "$code" = 200 ] || fail "O Radarr não respondeu na porta $RADARR_PORT (resposta $code)."
 echo "ok"
 
-step "2/5 Instalando o Caddy"
+step "2/6 Instalando o Caddy"
 if command -v caddy >/dev/null; then
   echo "já instalado ($(caddy version | cut -d' ' -f1))"
 else
@@ -35,8 +42,8 @@ else
   echo "instalado ($(caddy version | cut -d' ' -f1))"
 fi
 
-step "3/5 Guardando a chave do Seerr"
-if [ ! -s "$ENV_FILE" ] || [ "${1:-}" = "--nova-chave" ]; then
+step "3/6 Guardando a chave do Seerr"
+if ! grep -q "^SEERR_API_KEY=." "$ENV_FILE" 2>/dev/null || [ "${1:-}" = "--nova-chave" ]; then
   echo "Abra o Seerr, vá em Configurações → Geral e copie a Chave de API."
   read -rsp "Cole a chave aqui e aperte Enter (ela não aparece na tela): " KEY </dev/tty
   echo
@@ -51,10 +58,17 @@ if [ ! -s "$ENV_FILE" ] || [ "${1:-}" = "--nova-chave" ]; then
 else
   echo "já guardada (para trocar: sudo bash instalar.sh --nova-chave)"
 fi
+
+step "4/6 Guardando a chave do Radarr"
+SEERR_LINE=$(grep '^SEERR_API_KEY=' "$ENV_FILE" | head -n1)
+( umask 077; printf '%s\nRADARR_API_KEY=%s\nRADARR_PORT=%s\n' "$SEERR_LINE" "$RADARR_KEY" "$RADARR_PORT" > "$ENV_FILE.novo" )
+mv "$ENV_FILE.novo" "$ENV_FILE"
+unset RADARR_KEY SEERR_LINE
+echo "ok (lida do próprio Radarr)"
 mkdir -p /etc/systemd/system/caddy.service.d
 printf '[Service]\nEnvironmentFile=%s\n' "$ENV_FILE" > /etc/systemd/system/caddy.service.d/cusiflix.conf
 
-step "4/5 Configurando o Caddy"
+step "5/6 Configurando o Caddy"
 if [ -f /etc/caddy/Caddyfile ] && [ ! -f /etc/caddy/Caddyfile.antes-do-cusiflix ]; then
   cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.antes-do-cusiflix
 fi
@@ -71,9 +85,11 @@ done
 curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:8090/System/Info/Public || fail "O Caddy não subiu. Veja: sudo journalctl -u caddy -n 30"
 code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:8090/seerr/api/v1/search?query=teste")
 [ "$code" = 401 ] || fail "A rota do Seerr deveria pedir login (veio $code)."
-echo "ok: Jellyfin passa direto e o Seerr pede login"
+code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:8090/radarr/api/v3/queue/details")
+[ "$code" = 401 ] || fail "A rota do Radarr deveria pedir login (veio $code). Espere 5 minutos e rode de novo."
+echo "ok: Jellyfin passa direto; Seerr e Radarr pedem login"
 
-step "5/5 Apontando o endereço público para o Caddy"
+step "6/6 Apontando o endereço público para o Caddy"
 tailscale funnel reset >/dev/null 2>&1 || true
 tailscale funnel --bg 8090
 echo
