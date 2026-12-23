@@ -1,7 +1,7 @@
 # cusiflix: porta de entrada do notebook.
 # O Tailscale Funnel manda tudo para cá (127.0.0.1:8090).
 #   /seerr/...  -> Seerr, só para quem tem login válido no Jellyfin
-#                  (excluir filme e cancelar pedido: só administrador do Jellyfin)
+#                  (ver e cancelar pedidos, excluir filme: só administrador do Jellyfin)
 #   /radarr/... -> só a fila de downloads do Radarr, para cancelar um pedido
 #                  (só administrador do Jellyfin)
 #   o resto     -> Jellyfin, como antes
@@ -77,6 +77,16 @@
 			path /seerr/api/v1/request
 		}
 		handle @pedido {
+			import seerr
+		}
+
+		# Lista de pedidos (diz quem pediu, por isso só administrador).
+		@pedidos {
+			method GET
+			path /seerr/api/v1/request
+		}
+		handle @pedidos {
+			import admin
 			import seerr
 		}
 

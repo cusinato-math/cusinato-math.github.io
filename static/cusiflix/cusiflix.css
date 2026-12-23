@@ -173,6 +173,10 @@ a.cf-down:hover .cf-down-title, a.cf-down:focus-visible .cf-down-title { color: 
 .cf-down .cf-bar { max-width: 520px; }
 .cf-down .cf-hint { margin-top: 6px; }
 .cf-down .cf-hint:empty { display: none; }
+.cf-main > .cf-empty { margin-top: 18px; }
+.cf-asked { margin-top: 46px; }
+.cf-asked .cf-row-head { margin-bottom: 0; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.cf-asked > .cf-empty { margin-top: 18px; }
 
 /* ---------- page head ---------- */
 .cf-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 28px; padding: 44px 0 26px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }

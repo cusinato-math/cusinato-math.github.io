@@ -1913,19 +1913,25 @@
     return { text: 'Baixando', eta: true };
   }
 
-  function downloadRow(q, film) {
-    const title = (film && film.title) || (q.movie && q.movie.title) || q.title;
-    const when = year(film && film.releaseDate) || (q.movie && q.movie.year) || '';
-    const badge = el('span', { class: 'cf-badge' });
-    const fill = el('span');
-    const bar = el('div', { class: 'cf-bar', role: 'progressbar', 'aria-label': 'Progresso de ' + title, 'aria-valuemin': '0', 'aria-valuemax': '100' }, fill);
-    const hint = el('p', { class: 'cf-hint' });
-    const link = q.movie && q.movie.tmdbId;
-    const node = el('li', null, el(link ? 'a' : 'div', { class: 'cf-down', href: link ? '#/filme/' + link : null },
+  // O nome em português e o pôster vêm do catálogo.
+  const filmDetails = (id) => seerrCached(`/movie/${id}?language=${LANG}`, 864e5, { memoryOnly: true });
+
+  function filmRow(id, film, other, ...body) {
+    const title = (film && film.title) || other.title;
+    const when = year(film && film.releaseDate) || other.year || '';
+    return el('li', null, el(id ? 'a' : 'div', { class: 'cf-down', href: id ? '#/filme/' + id : null },
       el('span', { class: 'cf-poster' }, film && film.posterPath ? picture(TMDB + 'w185' + film.posterPath, '') : null),
       el('div', { class: 'cf-down-main' },
         el('p', { class: 'cf-down-title' }, title, when ? el('span', { text: ' ' + when }) : null),
-        badge, bar, hint)));
+        ...body)));
+  }
+
+  function downloadRow(q, film) {
+    const badge = el('span', { class: 'cf-badge' });
+    const fill = el('span');
+    const bar = el('div', { class: 'cf-bar', role: 'progressbar', 'aria-label': 'Progresso do download', 'aria-valuemin': '0', 'aria-valuemax': '100' }, fill);
+    const hint = el('p', { class: 'cf-hint' });
+    const node = filmRow(q.movie && q.movie.tmdbId, film, q.movie || q, badge, bar, hint);
     return {
       node,
       update(now) {
@@ -1944,6 +1950,40 @@
     };
   }
 
+  /* Pedidos do Seerr que ainda não viraram download nem arquivo. */
+  const REQUEST = { PENDING: 1, FAILED: 4 };
+
+  async function openRequests() {
+    const ask = (filter) => seerr(`/request?filter=${filter}&sort=added&take=100&skip=0`).then((data) => data.results || []);
+    const [waiting, failed] = await Promise.all([ask('unavailable'), ask('failed')]);
+    const byFilm = new Map();
+    for (const r of waiting.concat(failed)) {
+      const media = r.media || {};
+      if (r.type !== 'movie' || !media.tmdbId || byFilm.has(media.tmdbId)) continue;
+      if (media.status === STATUS.AVAILABLE || media.status === STATUS.PARTIAL) continue;
+      byFilm.set(media.tmdbId, r);
+    }
+    return [...byFilm.values()];
+  }
+
+  function requestRow(r, film) {
+    const release = film.releaseDate && new Date(film.releaseDate + 'T00:00') > new Date() ? film.releaseDate : '';
+    const failed = r.status === REQUEST.FAILED;
+    const text = failed ? 'O Seerr não conseguiu mandar para o Radarr'
+      : r.status === REQUEST.PENDING ? 'Esperando aprovação'
+      : release ? 'Ainda não estreou' : 'Procurando o arquivo';
+    return filmRow(r.media.tmdbId, film, {},
+      el('span', { class: 'cf-badge ' + (failed ? 'bad' : 'wait'), text }),
+      el('p', { class: 'cf-hint', text: [release ? 'Estreia: ' + dateText(release) : '', 'Pedido em ' + dateText(r.createdAt)].filter(Boolean).join(' · ') }));
+  }
+
+  // Só mexe no que mudou de lugar, para não tirar o foco de quem está navegando.
+  function syncList(list, nodes) {
+    for (const old of [...list.children]) if (!nodes.includes(old)) old.remove();
+    nodes.forEach((n, i) => { if (list.children[i] !== n) list.insertBefore(n, list.children[i] || null); });
+    list.hidden = !nodes.length;
+  }
+
   async function showDownloads(token) {
     renderChrome('baixando');
     setPage('Baixando', pageHead('Baixando'), loading());
@@ -1953,33 +1993,79 @@
     const list = el('ul', { class: 'cf-downs' });
     const empty = el('p', { class: 'cf-empty', text: 'Nenhum filme baixando agora.' });
     let shown = false;
+    let downloading = new Set(); // filmes que já estão na fila
+
+    const askedAside = el('span', { class: 'section-aside' });
+    const askedList = el('ul', { class: 'cf-downs', hidden: true });
+    const askedNote = el('p', { class: 'cf-empty', text: 'Carregando…' });
+    const askedBox = el('section', { class: 'cf-asked' },
+      el('header', { class: 'cf-row-head' }, el('h2', { text: 'Solicitados' }), askedAside), askedNote, askedList);
+    const askedRows = new Map(); // filme + situação → linha
+    let asked = null;
+    let askedTime = 0;
 
     const draw = async (queue) => {
-      // O nome em português e o pôster vêm do catálogo; sem ele, ficam os do Radarr.
+      // Sem o catálogo, fica o nome que o Radarr usa.
       await Promise.all(queue.filter((q) => !rows.has(q.id)).map(async (q) => {
         const id = q.movie && q.movie.tmdbId;
-        const film = id ? await seerrCached(`/movie/${id}?language=${LANG}`, 864e5, { memoryOnly: true }).catch(() => null) : null;
+        const film = id ? await filmDetails(id).catch(() => null) : null;
         rows.set(q.id, downloadRow(q, film));
       }));
       if (token !== viewToken) return;
       const time = (q) => Date.parse(q.estimatedCompletionTime) || Infinity;
       const sorted = queue.slice().sort((a, b) => (time(a) === time(b) ? 0 : time(a) - time(b)));
       sorted.forEach((q) => rows.get(q.id).update(q));
-      const nodes = sorted.map((q) => rows.get(q.id).node);
-      // Só mexe no que mudou de lugar, para não tirar o foco de quem está navegando.
-      for (const old of [...list.children]) if (!nodes.includes(old)) old.remove();
-      nodes.forEach((n, i) => { if (list.children[i] !== n) list.insertBefore(n, list.children[i] || null); });
+      syncList(list, sorted.map((q) => rows.get(q.id).node));
+      downloading = new Set(queue.map((q) => q.movie && q.movie.tmdbId));
       const left = queue.reduce((sum, q) => sum + (Number(q.sizeleft ?? q.sizeLeft) || 0), 0);
       aside.textContent = queue.length
         ? `${num(queue.length)} ${queue.length === 1 ? 'filme' : 'filmes'}${left ? ` · faltam ${sizeText(left)}` : ''}` : '';
-      list.hidden = !queue.length;
       empty.hidden = !!queue.length;
-      if (!shown) { shown = true; setPage('Baixando', head, list, empty); }
+      if (!shown) { shown = true; setPage('Baixando', head, list, empty, askedBox); }
+    };
+
+    const drawAsked = async () => {
+      if (!asked) return;
+      const key = (r) => r.media.tmdbId + ':' + r.status;
+      const films = asked.filter((r) => !downloading.has(r.media.tmdbId) && !libraryItemFor(r.media.tmdbId, r.media.jellyfinMediaId));
+      const paint = () => syncList(askedList, films.filter((r) => askedRows.has(key(r))).map((r) => askedRows.get(key(r))));
+      askedAside.textContent = films.length ? `${num(films.length)} ${films.length === 1 ? 'filme que ainda não baixou' : 'filmes que ainda não baixaram'}` : '';
+      askedNote.hidden = !!films.length;
+      askedNote.textContent = 'Nenhum pedido esperando.';
+      paint();
+      const missing = films.filter((r) => !askedRows.has(key(r)));
+      // Aos poucos, para não pesar no notebook.
+      for (let i = 0; i < missing.length; i += 6) {
+        await Promise.all(missing.slice(i, i + 6).map((r) => filmDetails(r.media.tmdbId)
+          .then((film) => askedRows.set(key(r), requestRow(r, film))).catch(() => null)));
+        if (token !== viewToken) return;
+        paint();
+      }
+    };
+
+    const updateAsked = async () => {
+      if (Date.now() - askedTime > 55e3) {
+        askedTime = Date.now();
+        try {
+          await loadLibrary().catch(() => null);
+          asked = await openRequests();
+        } catch (error) {
+          if (token !== viewToken || !session || asked) return;
+          askedNote.textContent = error.status === 403
+            ? 'Para ver os pedidos aqui, rode no notebook a versão nova do instalar.sh.'
+            : 'O Seerr não respondeu. Tentando de novo em instantes.';
+          return;
+        }
+      }
+      if (token === viewToken) await drawAsked();
     };
 
     const tick = async () => {
       try {
-        if (!shown || !document.hidden) await draw(await radarrQueue());
+        if (!shown || !document.hidden) {
+          await draw(await radarrQueue());
+          if (token === viewToken) await updateAsked();
+        }
       } catch (error) {
         if (token !== viewToken || !session) return;
         if (!shown) { setPage('Baixando', pageHead('Baixando'), notice(error.message, 'error')); return; }
