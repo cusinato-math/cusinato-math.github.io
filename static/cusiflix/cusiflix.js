@@ -36,6 +36,7 @@
 
   const main = document.getElementById('main');
   const nav = document.querySelector('.site-nav');
+  const downloadsTab = nav.querySelector('[data-route="baixando"]');
   const userLabel = document.querySelector('.cf-user');
   const logoutButton = document.querySelector('.cf-logout');
 
@@ -909,6 +910,9 @@
       if (link.dataset.route === route) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
+    // A fila do Radarr só responde a administrador: para os outros, a aba nem aparece.
+    if (!logged) downloadsTab.hidden = true;
+    else canDelete().then((yes) => { downloadsTab.hidden = !yes; });
   }
 
   let flash = null; // aviso que aparece na próxima página (ex.: filme excluído)
@@ -1747,18 +1751,22 @@
     }
   }
 
-  async function radarrDownloads(tmdbId) {
+  // Tudo o que o Radarr mandou baixar e ainda não entrou na coleção.
+  async function radarrQueue() {
     let queue = null;
     try {
       queue = await radarr('/queue/details?includeMovie=true');
     } catch (error) {
       if (![0, 403, 404].includes(error.status)) throw error;
+      await jf('/Users/Me'); // se o notebook inteiro está fora do ar, o erro é esse
     }
     if (!Array.isArray(queue)) {
-      throw new ApiError('caddy', 'O notebook ainda não aceita cancelar pedidos. Rode nele a versão nova do instalar.sh e tente de novo.');
+      throw new ApiError('caddy', 'O cusiflix ainda não tem acesso aos downloads do notebook. Rode nele a versão nova do instalar.sh e tente de novo.');
     }
-    return queue.filter((q) => q.movie && q.movie.tmdbId === Number(tmdbId));
+    return queue;
   }
+
+  const radarrDownloads = async (tmdbId) => (await radarrQueue()).filter((q) => q.movie && q.movie.tmdbId === Number(tmdbId));
 
   async function cancelRequest(m, say) {
     const info = (await seerr(`/movie/${encodeURIComponent(m.tmdbId)}?language=${LANG}`)).mediaInfo;
@@ -1882,6 +1890,104 @@
     document.body.append(dialog);
     dialog.showModal();
     cancel.focus();
+  }
+
+  /* ---------- baixando ---------- */
+  function downloadState(q) {
+    const is = (value, ...names) => names.includes(String(value || '').toLowerCase());
+    const reason = q.errorMessage || ((q.statusMessages || []).flatMap((s) => s.messages || [])[0]) || '';
+    if (is(q.trackedDownloadState, 'importblocked', 'importpending', 'importing') || is(q.status, 'completed')) {
+      const stuck = is(q.trackedDownloadState, 'importblocked') || is(q.trackedDownloadStatus, 'warning', 'error');
+      return stuck ? { text: 'Baixado, mas o Radarr não conseguiu guardar', detail: reason, bad: true } : { text: 'Baixado · entrando na coleção' };
+    }
+    if (is(q.status, 'failed') || is(q.trackedDownloadState, 'failed', 'failedpending')) return { text: 'Falhou', detail: reason, bad: true };
+    if (is(q.status, 'downloadclientunavailable')) return { text: 'O qBittorrent não respondeu', bad: true };
+    if (is(q.status, 'warning')) {
+      return /stalled|sem conex/i.test(reason)
+        ? { text: 'Parado', detail: 'Ninguém está enviando o arquivo agora. Continua sozinho quando alguém aparecer.', bad: true }
+        : { text: 'Com problema', detail: reason, bad: true };
+    }
+    if (is(q.status, 'paused')) return { text: 'Pausado' };
+    if (is(q.status, 'queued')) return { text: /metad/i.test(reason) ? 'Começando' : 'Na fila' };
+    if (is(q.status, 'delay', 'fallback')) return { text: 'Esperando para começar' };
+    return { text: 'Baixando', eta: true };
+  }
+
+  function downloadRow(q, film) {
+    const title = (film && film.title) || (q.movie && q.movie.title) || q.title;
+    const when = year(film && film.releaseDate) || (q.movie && q.movie.year) || '';
+    const badge = el('span', { class: 'cf-badge' });
+    const fill = el('span');
+    const bar = el('div', { class: 'cf-bar', role: 'progressbar', 'aria-label': 'Progresso de ' + title, 'aria-valuemin': '0', 'aria-valuemax': '100' }, fill);
+    const hint = el('p', { class: 'cf-hint' });
+    const link = q.movie && q.movie.tmdbId;
+    const node = el('li', null, el(link ? 'a' : 'div', { class: 'cf-down', href: link ? '#/filme/' + link : null },
+      el('span', { class: 'cf-poster' }, film && film.posterPath ? picture(TMDB + 'w185' + film.posterPath, '') : null),
+      el('div', { class: 'cf-down-main' },
+        el('p', { class: 'cf-down-title' }, title, when ? el('span', { text: ' ' + when }) : null),
+        badge, bar, hint)));
+    return {
+      node,
+      update(now) {
+        const left = Number(now.sizeleft ?? now.sizeLeft) || 0;
+        const done = now.size ? Math.max(0, Math.min(1, (now.size - left) / now.size)) : 0;
+        const pct = Math.floor(done * 100);
+        const state = downloadState(now);
+        const eta = state.eta && now.estimatedCompletionTime ? new Date(now.estimatedCompletionTime) : null;
+        badge.className = 'cf-badge ' + (state.bad ? 'bad' : 'wait');
+        badge.textContent = state.text + (now.size && pct < 100 ? ` · ${pct}% de ${sizeText(now.size)}` : '');
+        fill.style.width = pct + '%';
+        bar.setAttribute('aria-valuenow', String(pct));
+        hint.textContent = state.detail ||
+          (eta && !isNaN(eta) ? 'Previsão: ' + eta.toLocaleString(LANG, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+      }
+    };
+  }
+
+  async function showDownloads(token) {
+    renderChrome('baixando');
+    setPage('Baixando', pageHead('Baixando'), loading());
+    const rows = new Map(); // id na fila → linha
+    const head = pageHead('Baixando', ' ');
+    const aside = head.querySelector('.section-aside');
+    const list = el('ul', { class: 'cf-downs' });
+    const empty = el('p', { class: 'cf-empty', text: 'Nenhum filme baixando agora.' });
+    let shown = false;
+
+    const draw = async (queue) => {
+      // O nome em português e o pôster vêm do catálogo; sem ele, ficam os do Radarr.
+      await Promise.all(queue.filter((q) => !rows.has(q.id)).map(async (q) => {
+        const id = q.movie && q.movie.tmdbId;
+        const film = id ? await seerrCached(`/movie/${id}?language=${LANG}`, 864e5, { memoryOnly: true }).catch(() => null) : null;
+        rows.set(q.id, downloadRow(q, film));
+      }));
+      if (token !== viewToken) return;
+      const time = (q) => Date.parse(q.estimatedCompletionTime) || Infinity;
+      const sorted = queue.slice().sort((a, b) => (time(a) === time(b) ? 0 : time(a) - time(b)));
+      sorted.forEach((q) => rows.get(q.id).update(q));
+      const nodes = sorted.map((q) => rows.get(q.id).node);
+      // Só mexe no que mudou de lugar, para não tirar o foco de quem está navegando.
+      for (const old of [...list.children]) if (!nodes.includes(old)) old.remove();
+      nodes.forEach((n, i) => { if (list.children[i] !== n) list.insertBefore(n, list.children[i] || null); });
+      const left = queue.reduce((sum, q) => sum + (Number(q.sizeleft ?? q.sizeLeft) || 0), 0);
+      aside.textContent = queue.length
+        ? `${num(queue.length)} ${queue.length === 1 ? 'filme' : 'filmes'}${left ? ` · faltam ${sizeText(left)}` : ''}` : '';
+      list.hidden = !queue.length;
+      empty.hidden = !!queue.length;
+      if (!shown) { shown = true; setPage('Baixando', head, list, empty); }
+    };
+
+    const tick = async () => {
+      try {
+        if (!shown || !document.hidden) await draw(await radarrQueue());
+      } catch (error) {
+        if (token !== viewToken || !session) return;
+        if (!shown) { setPage('Baixando', pageHead('Baixando'), notice(error.message, 'error')); return; }
+        // Falha passageira: fica o que já estava na tela e tenta de novo.
+      }
+      if (token === viewToken) refreshTimer = setTimeout(tick, 15000);
+    };
+    tick();
   }
 
   /* ---------- trailer ---------- */
@@ -2224,6 +2330,7 @@
     else if (page === 'catalogo' && parts[1] === 'lista') showList(token, 'lista', parts[2]);
     else if (page === 'catalogo' && parts[1] === 'genero') showList(token, 'genero', parts[2]);
     else if (page === 'catalogo') showCatalog(token);
+    else if (page === 'baixando') showDownloads(token);
     else if (page === 'busca') showSearch(token, arg ? decodeURIComponent(arg) : '');
     else if (page === 'filme' && arg) showMovie(token, arg);
     else if (page === 'item' && arg) showItem(token, arg);
