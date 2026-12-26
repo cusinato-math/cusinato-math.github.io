@@ -470,6 +470,19 @@
   const decadeOf = (item) => (item.ProductionYear ? Math.floor(item.ProductionYear / 10) * 10 : 0);
   const decadeLabel = (d) => (d >= 2000 ? `Anos ${d}` : `Anos ${String(d).slice(2)}`);
 
+  // Faixas de duração do filtro da coleção, em minutos (a de cima inclui o limite).
+  const DURATIONS = [
+    { key: 'ate-90', label: 'Até 1h30', max: 90 },
+    { key: '90-120', label: '1h30 a 2h', max: 120 },
+    { key: '120-150', label: '2h a 2h30', max: 150 },
+    { key: 'mais-150', label: 'Mais de 2h30', max: Infinity }
+  ];
+  function durationOf(item) {
+    const min = Math.round((item.RunTimeTicks || 0) / 6e8);
+    return min ? DURATIONS.find((d) => min <= d.max).key : '';
+  }
+  const durationLabel = (key) => (DURATIONS.find((d) => d.key === key) || { label: '' }).label;
+
   const onlyMovies = (results) => (results || []).filter((r) => (r.mediaType || 'movie') === 'movie' && r.title);
 
   function seerrProblem(error) {
@@ -530,6 +543,7 @@
     const genreCount = new Map();
     const countryCount = new Map();
     const decadeCount = new Map();
+    const durationCount = new Map();
     let size = 0;
     let minutes = 0;
     for (const item of items) {
@@ -537,6 +551,8 @@
       item.cfCountries = unique((item.ProductionLocations || []).map(countryCode));
       for (const c of item.cfCountries) countryCount.set(c, (countryCount.get(c) || 0) + 1);
       if (decadeOf(item)) decadeCount.set(decadeOf(item), (decadeCount.get(decadeOf(item)) || 0) + 1);
+      const duration = durationOf(item);
+      if (duration) durationCount.set(duration, (durationCount.get(duration) || 0) + 1);
       const tmdb = item.ProviderIds && (item.ProviderIds.Tmdb || item.ProviderIds.tmdb);
       if (tmdb) byTmdb.set(String(tmdb), item);
       for (const g of item.Genres || []) genreCount.set(g, (genreCount.get(g) || 0) + 1);
@@ -555,6 +571,7 @@
       genres: [...genreCount].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
       countries: [...countryCount].map(([code, count]) => ({ code, count, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, LANG)),
       decades: [...decadeCount].map(([decade, count]) => ({ decade, count })).sort((a, b) => b.decade - a.decade),
+      durations: DURATIONS.filter((d) => durationCount.has(d.key)).map((d) => ({ key: d.key, label: d.label, count: durationCount.get(d.key) })),
       stats: { count: items.length, size, minutes }
     };
     return library;
@@ -1132,11 +1149,13 @@
       genre: arg ? decodeURIComponent(arg) : '',
       country: query.get('pais') || '',
       decade: query.get('decada') || '',
+      duration: query.get('duracao') || '',
       seen: query.has('vistos') ? 'sim' : query.has('naovistos') ? 'nao' : '',
       sort: SORTS[savedSort] ? savedSort : 'recentes'
     };
     if (!lib.countries.some((c) => c.code === state.country)) state.country = '';
     if (!lib.decades.some((d) => String(d.decade) === state.decade)) state.decade = '';
+    if (!lib.durations.some((d) => d.key === state.duration)) state.duration = '';
 
     const s = lib.stats;
     const stats = [`${num(s.count)} ${s.count === 1 ? 'filme' : 'filmes'}`, sizeText(s.size), s.minutes ? `${num(s.minutes / 60)} horas de cinema` : ''].filter(Boolean).join(' · ');
@@ -1148,6 +1167,9 @@
     const decade = selectField('Década',
       [['', 'Todas']].concat(lib.decades.map((d) => [String(d.decade), `${decadeLabel(d.decade)} (${d.count})`])),
       state.decade, (v) => { state.decade = v; update(); });
+    const duration = selectField('Duração',
+      [['', 'Todas']].concat(lib.durations.map((d) => [d.key, `${d.label} (${d.count})`])),
+      state.duration, (v) => { state.duration = v; update(); });
     const sort = selectField('Ordem', Object.entries(SORTS).map(([key, x]) => [key, x.label]), state.sort, (v) => {
       state.sort = v;
       try { localStorage.setItem('cusiflix-sort', v); } catch (e) {}
@@ -1168,6 +1190,7 @@
       const q = new URLSearchParams();
       if (state.country) q.set('pais', state.country);
       if (state.decade) q.set('decada', state.decade);
+      if (state.duration) q.set('duracao', state.duration);
       if (state.seen) q.set(state.seen === 'sim' ? 'vistos' : 'naovistos', '1');
       const hash = '#/colecao' + (state.genre ? '/' + encodeURIComponent(state.genre) : '') + (String(q) ? '?' + q : '');
       if (location.hash !== hash) history.replaceState(null, '', hash);
@@ -1181,17 +1204,19 @@
         (!state.genre || (i.Genres || []).includes(state.genre)) &&
         (!state.country || (i.cfCountries || []).includes(state.country)) &&
         (!state.decade || String(decadeOf(i)) === state.decade) &&
+        (!state.duration || durationOf(i) === state.duration) &&
         (!state.seen || played(i) === (state.seen === 'sim'))).sort(SORTS[state.sort].fn);
 
-      const active = [state.genre, countryName(state.country), state.decade ? decadeLabel(Number(state.decade)) : '', { sim: 'Vistos', nao: 'Não vistos' }[state.seen] || ''].filter(Boolean);
+      const active = [state.genre, countryName(state.country), state.decade ? decadeLabel(Number(state.decade)) : '', durationLabel(state.duration), { sim: 'Vistos', nao: 'Não vistos' }[state.seen] || ''].filter(Boolean);
       summary.replaceChildren(
         el('span', { text: `${num(items.length)} ${items.length === 1 ? 'filme' : 'filmes'}` + (active.length ? ' · ' + active.join(' · ') : '') }),
         active.length ? el('button', {
           type: 'button', class: 'cf-clear', text: 'Limpar filtros',
           onclick: () => {
-            Object.assign(state, { genre: '', country: '', decade: '', seen: '' });
+            Object.assign(state, { genre: '', country: '', decade: '', duration: '', seen: '' });
             country.input.value = '';
             decade.input.value = '';
+            duration.input.value = '';
             seen.input.value = '';
             update();
           }
@@ -1210,7 +1235,7 @@
       el('div', { class: 'cf-filters' },
         chips,
         el('div', { class: 'cf-toolbar-end' },
-          country.node, decade.node, seen.node, sort.node)),
+          country.node, decade.node, duration.node, seen.node, sort.node)),
       summary,
       list);
     update();
